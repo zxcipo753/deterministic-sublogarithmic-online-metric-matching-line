@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Finite, exact checks for the interval bounds, directed returns, packings, pools and deterministic rounding. Python 3.9+. No external packages."""
+"""Finite checks of deterministic rounding and separate auxiliary examples.
+
+Python 3.9+ with assertions enabled. See CHECKS.md for the scope of each test.
+"""
+from collections import Counter
 from fractions import Fraction as Q
 from functools import lru_cache
 from itertools import accumulate, product
@@ -169,7 +173,7 @@ def bends(ls):
     T = {Q(0), Q(1)}
     for (a, b), (c, d) in product(ls, repeat=2):
         if b != d:
-            t = (c-a)/(b-d)
+            t = Q(c-a, b-d)
             if 0 < t < 1:
                 T.add(t)
     return sorted(T)
@@ -307,7 +311,7 @@ def coupled_distance(T, y, z, rounds):
 
 
 def position_checks():
-    """Small rows for (2)-(7). The asymptotic averaging is analytical."""
+    """Compare adjacent pairs of affine envelopes on small rows."""
     R = 16
     def graphs(start, h):
         def sub(a, k):
@@ -1139,7 +1143,7 @@ def parameter_trials():
     """Check both grid budgets and rational bounds dominating radical terms."""
     for H in (32, 128, 512):
         D, W = 2**H, 2**(2*H+1)
-        q = D  # More than any register allowed in the respective finite theorem.
+        q = D  # Test the largest register size in this range.
         assert 32*D*q+16*D**2*q**2*D**12 <= D**18
         assert (D**18+1)*(D**6+1) < D**30
         assert D**6+4*D*D**6*(H+1)*q**2 < D**12
@@ -1246,7 +1250,7 @@ def spatial_trials():
 
 
 def packing_parameters():
-    """Numerical checks for (17), (21), (23) and the recursion in (25)."""
+    """Test row bounds, grid sizes and covered lengths by height."""
     from math import isqrt
     checked = 0
     for s in range(1, 13):
@@ -1257,7 +1261,7 @@ def packing_parameters():
         for M in (2, 4, 16, 35, 169, 1024):
             k = (64*M-1).bit_length()
             assert k*k <= 64*M
-            # A rational lower bound on the threshold for g in (17).
+            # Round the square roots down before testing the three bounds.
             g = (1 << 20)*(B*M*isqrt(M)+k*M*isqrt(B*M))
             assert Q(1024**2*B**2*M**3, g*g) < Q(1, 16**3)
             assert Q(4*k*k*M, g) < Q(1, 16**2)
@@ -1362,7 +1366,7 @@ def packing_curves():
 
 
 def packing_loss_trials():
-    """Optimize (15) on length 32 at t=1/2, including all interleavings."""
+    """Optimize the packing score on length 32 at t=1/2 over all interleavings."""
     from itertools import permutations
     R, w, gamma, d, copies = 5, 16, 1, 2, 24
     N = 2*w
@@ -1565,7 +1569,7 @@ def nested_prefix_trials():
 
 
 def loss_price_trials():
-    """First-stage inequalities of (29) including changes of the second side."""
+    """Compare affine envelopes when the second choice depends on the first."""
     R = 8
     count = centers = positive = 0
 
@@ -1900,7 +1904,7 @@ def opening_trials():
 
 
 def simultaneous_trials():
-    """Check both branches of (38) and the loss bounds by exact arithmetic."""
+    """Test both price ranges and the loss bounds by exact arithmetic."""
     params = scores = pairs = cell_checks = 0
     for C in (Q(1), Q(3, 2), Q(5), Q(31), Q(100), Q(511)):
         u = 1
@@ -1977,7 +1981,7 @@ def simultaneous_trials():
           f" {scores} price bounds")
 
 
-# Exact checks for the deterministic grid rule in ROUNDING_BOUND.md.
+# Deterministic grid rule, Sections 2-5 of the paper.
 @lru_cache(None)
 def cubic(p):
     return p*p*(3-2*p)
@@ -2049,6 +2053,12 @@ def grid_parameters(M):
 
 
 @lru_cache(None)
+def window_width(P, power):
+    R = -(-9**power // 8**power)
+    return P*P*R
+
+
+@lru_cache(None)
 def grid_windows(M, gap, x):
     H, B, P, modes = grid_parameters(M)
     j = 0
@@ -2060,12 +2070,50 @@ def grid_windows(M, gap, x):
         span = B//a
         phase = j//span
         power = (phase+1)*span
-        R = -(-9**power//8**power)
-        W = P*P*R
+        W = window_width(P, power)
         i, off = divmod(x, W)
         psi = min(Q(1), Q(P*(1+2*min(off, W-1-off)), 2*W))
         keys.append(((a, phase, i), W, psi))
     return j, keys
+
+
+def observed_windows(M, requests, path):
+    """Count distinct (mode, epoch, window) observations after a replay."""
+    H, B, P, modes = grid_parameters(M)
+    # U_0 = P W >= P^3. Sort the remaining segments by left endpoint.
+    segments = sorted((min(r, y), max(r, y)) for r, y in zip(requests, path)
+                      if abs(r-y) >= P**3)
+    if not segments:
+        return 0
+    longest = max(hi-lo for lo, hi in segments)
+    total = 0
+    for a in modes:
+        span = B//a
+        for power in range(span, H+1, span):
+            W = window_width(P, power)
+            if longest < P*W:
+                break  # Widths are nondecreasing within a mode.
+            # Count the union of wholly covered window indices [first, stop)
+            # without listing the individual windows of a long segment.
+            end = 0
+            for lo, hi in segments:
+                if hi-lo < P*W:
+                    continue
+                first, stop = (lo+W-1)//W, hi//W
+                total += max(0, stop-max(first, end))
+                end = max(end, stop)
+    return total
+
+
+class GridStats(NamedTuple):
+    cost: int
+    optimum: int
+    long_steps: int
+    marks: int
+    hits: int
+    votes: int
+    toggles: int
+    observations: int
 
 
 @lru_cache(None)
@@ -2074,8 +2122,8 @@ def shifted_lengths(row, h):
 
 
 def grid_replay(servers, requests, M, seed_bits=0):
-    # Positive seed_bits exercises noninitial states on small grids by
-    # translating the windows to a plateau and prescribing initial bits.
+    # A positive mask prescribes initial bits and forces the spatial factor
+    # to one. It does not change the window widths or counter thresholds.
     n = len(servers)
     assert n == len(requests)
     H, B, P, modes = grid_parameters(M)
@@ -2090,7 +2138,7 @@ def grid_replay(servers, requests, M, seed_bits=0):
     f = [sum(y <= x for y in servers) for x in range(M)]
     free = list(servers)
     g = [0]*M
-    A = along = marked = longmarked = exterior = hits = voted = longsteps = 0
+    A = along = marked = longmarked = exterior = hits = voted = longsteps = toggles = 0
     fields = {}
     recorded = set()
     tracks = {}
@@ -2209,8 +2257,9 @@ def grid_replay(servers, requests, M, seed_bits=0):
             votes[addr, W, target] = 1+votes.get((addr, W, target), 0)
             voted += 1
         for (addr, W, target), amount in votes.items():
-            fields[addr] = vote_batch(fields.get(addr, (bool(seed_bits & addr[0]), 0)),
-                                      W, amount, target)
+            before = fields.get(addr, (bool(seed_bits & addr[0]), 0))
+            fields[addr] = vote_batch(before, W, amount, target)
+            toggles += fields[addr][0] != before[0]
         assert g == [v-sum(y <= x for y in free) for x, v in enumerate(f)]
 
     opt = sum(abs(u-v) for u, v in zip(sorted(servers), sorted(requests)))
@@ -2230,23 +2279,27 @@ def grid_replay(servers, requests, M, seed_bits=0):
     assert along <= 4*longmarked and longmarked <= distinct+512*V
     assert A-exterior <= 4*marked and marked <= distinct+along
     assert exterior <= sum(b-a for a, b in bounds)
-    return tuple(path), (A, opt, longsteps, marked, hits, voted)
+    assert toggles <= voted <= hits
+    return tuple(path), GridStats(A, opt, longsteps, marked, hits, voted, toggles,
+                                  observed_windows(M, requests, path))
 
 
 def rounding_trials():
     from itertools import combinations_with_replacement
     from random import Random
     runs = variant = changes = 0
-    summary = [0]*6
+    check_grid_primal.cache_clear()
+    ordinary, prescribed = Counter(), Counter()
     def test(servers, requests, M, variants=False):
         nonlocal runs, variant, changes
+        assert grid_parameters(M)[1] == 1  # All small-grid inputs have B = 1.
         ans, totals = grid_replay(servers, requests, M)
         runs += 1
-        for i, v in enumerate(totals):
-            summary[i] += v
+        ordinary.update(totals._asdict())
         if variants:
             for seed in (1, 2, 3):
-                alt, _ = grid_replay(servers, requests, M, seed)
+                alt, stats = grid_replay(servers, requests, M, seed)
+                prescribed.update(stats._asdict())
                 variant += 1
                 changes += ans != alt
 
@@ -2254,7 +2307,7 @@ def rounding_trials():
         for servers in combinations_with_replacement(range(4), n):
             for requests in product(range(4), repeat=n):
                 test(servers, requests, 3)
-    primal = check_grid_primal.cache_info().currsize
+    first_block = check_grid_primal.cache_info().currsize
     rng = Random(30806)
     for i in range(80):
         n = rng.randrange(4, 9)
@@ -2266,10 +2319,16 @@ def rounding_trials():
         for r in range(1, gap):
             test((0, gap), (r, r), gap, gap <= 6)
     test((0, 0, 8, 8), (4, 5, 4, 7), 8, True)
-    assert changes > 0 and summary[2] > 0 and summary[4] > 0
-    print(f"Rounding: {runs} grid inputs, {primal} distinct primal comparisons,"
-          f" {summary[2]} long steps, {summary[3]} marked edges, {summary[4]} hits,"
-          f" {variant} prescribed-state runs with {changes} changed paths")
+    all_states = check_grid_primal.cache_info().currsize
+    assert 0 < first_block < all_states
+    assert changes > 0 and ordinary['long_steps'] > 0 and ordinary['hits'] > 0
+    print(f"Distinct primal states: {first_block} after the four-site block,"
+          f" {all_states} across the full grid suite")
+    for label, counts in ((f"Ordinary grids: {runs} runs", ordinary),
+                          (f"Prescribed states: {variant} runs, {changes} changed paths", prescribed)):
+        print(f"{label}, B=1, {counts['long_steps']} long steps, {counts['marks']} marks,"
+              f" {counts['hits']} hits, {counts['votes']} votes, {counts['toggles']} toggles,"
+              f" {counts['observations']} observed windows")
 
 
 def rounding_account_trials():
@@ -2373,7 +2432,9 @@ def rounding_account_trials():
     assert 32*66 < 2**12
     assert 2*(2**40+2**18*(3*2**61+2**12)) < 2**84
     print(f"Oscillation: {trajectories} threshold paths, {bands} mesh charges,"
-          f" {samples} counter histories, {params} width and scale checks")
+          f" {params} width and scale checks")
+    print(f"Abstract counter batches: {samples} six-update histories,"
+          " thresholds 1 to 4, common good direction assumed")
 
 
 def observation_trials():
@@ -2422,9 +2483,9 @@ def observation_trials():
                         assert 2*(c+1) > c+d
                         margins += 1
                 pairs += 1
-    print(f"Observations: {trials} time schedules, {skips} skipped hits,"
-          f" {split} split epochs, {pairs} nested ordered gap pairs,"
-          f" {margins} forced long crossings")
+    print(f"Abstract observation schedules: {trials} schedules, {skips} skipped hits,"
+          f" {split} split epochs")
+    print(f"Crossing geometry: {pairs} nested ordered gap pairs, {margins} forced long crossings")
 
 
 def real_budget_trials():
@@ -2510,7 +2571,7 @@ def real_budget_trials():
           f" {collisions} partner changes")
 
 
-def main():
+def auxiliary_trials():
     H = 3
     n = sizes(H)[-1]
     policy = lambda p: local308(p, n)
@@ -2581,6 +2642,12 @@ def main():
     pool_trials()
     opening_trials()
     simultaneous_trials()
+
+
+def main():
+    print("Auxiliary examples (excluded from the grid replay totals)")
+    auxiliary_trials()
+    print("Finite checks for the paper")
     rounding_trials()
     rounding_account_trials()
     observation_trials()

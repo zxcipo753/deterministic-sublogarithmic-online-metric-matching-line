@@ -44,8 +44,8 @@ assignments, zero additive term and zero advice. This matches the
 exponent $1/2$ in the $\Omega(\sqrt{\log n})$ lower bound of
 Peserico and Scquizzato. We average optimal fits to the request prefix
 over a range of prices for imbalance. Gaps between free servers share
-a rounding threshold, which moves after sufficiently many near-ties
-in a spatial window. A later assignment covering the window allows us
+a rounding threshold, which moves when enough near-ties cast votes
+in a spatial window. A sufficiently long assignment covering the window allows us
 to compare those near-ties, even when the gaps were used at widely
 separated times. Removing the factor $1+\log\log(4n)$ to obtain
 $O(\sqrt{\log n})$ remains open. The algorithm uses exact real
@@ -100,12 +100,10 @@ Kalyanasundaram and Pruhs~\cite{KP} obtained a deterministic ratio of
 $2n-1$ for general metrics. On the line, the input-sensitive analysis
 of Nayyar and Raghvendra~\cite{NR} gave $O(\log^2 n)$ for Robust
 Matching. Raghvendra~\cite{RM} proved the sharp order $\Theta(\log n)$
-for that algorithm. An earlier deterministic construction of ours
-\cite{det} cycles through $m$ pairs of prices as the gaps grow. Its
-bound is $O(m^2+(1+\log n)/m)$, giving $O((\log n)^{2/3})$.
-The quadratic term pays for movement of the reference counts over
-the different price pairs. To improve the exponent we need to control
-many scales with less movement.
+for that algorithm. On a grid of polynomial size, gaps around one
+cut can span $\Theta(\log n)$ geometric scales. Our main task is
+to control repeated crossings as the surrounding gap grows without
+paying for each scale separately.
 
 Peserico and Scquizzato~\cite[Theorem~2.3]{PS} proved an
 $\Omega(\sqrt{\log n})$ lower bound even for randomized algorithms
@@ -134,8 +132,8 @@ at a fixed half-integer is unstable. A change from $j+1/2-\varepsilon$
 to $j+1/2+\varepsilon$ costs only $2\varepsilon$ in variation but
 can change the rounded count by one. We displace the threshold and
 let several gaps in a common spatial window share the bit controlling
-the displacement. The bit changes only after enough near-ties have
-been recorded at distinct pairs of cuts and scales.
+the displacement. Some near-ties cast votes. The bit changes only
+after enough votes arrive from distinct pairs of cuts and scales.
 
 Two estimates explain how sharing helps. On a grid let $A$ be the
 online cost, $\OPT$ the offline optimum and $N_0$ the number of recorded
@@ -150,7 +148,8 @@ $Q,P$ specified below, we prove
 \]
 The first estimate charges repeated crossings to movement of a
 reference count or to hits. For the second, observe a window at the
-first later assignment long enough to cover it. At that time the
+first later assignment that covers it and meets its length threshold.
+At that time the
 actual unused count is constant across the window. In most windows
 the fitted count is nearly constant as well. Away from window boundaries,
 the hits for which the fit has changed little since they occurred all
@@ -161,9 +160,9 @@ Observation times in different windows need not follow the order of
 the hits. We select disjoint time intervals separately at each cut and
 bound the hits skipped in doing so by a one-direction crossing
 argument. All charges refer to a single execution. The observations
-are used only in the proof. The price comparison and the marking of
-crossings build on~\cite{det}, and the reduction to bounded grids
-builds on~\cite{rand}. We prove the estimates and the reduction here.
+are used only in the proof. We prove both estimates here and give
+a self-contained deterministic reduction to bounded grids, adapting
+the reduction in~\cite{rand}.
 
 \subsection{The grid problem and the choice of scales}\label{sec:grid}
 
@@ -812,8 +811,9 @@ remaining hits of this epoch, at most $B/a$, and put $T=N$.
 through time $T$. Resume at the first hit strictly after $T$, if
 there is one.
 \end{enumerate}
-Each selected interval starts at the hit used in step 1 and ends at
-$T$. An epoch partly skipped earlier contributes only its remaining
+Each selected interval runs from the hit in step 1 through time $T$.
+We include both endpoint samples in the variation and oscillation.
+An epoch partly skipped earlier contributes only its remaining
 hits when taken. Every hit of an observed epoch precedes its own
 observation, so the same epoch is never taken twice. The intervals
 are disjoint and there are at most $H$ at this edge in this class.
@@ -1141,40 +1141,40 @@ in the upper bound.
 \clearpage
 \section*{Scope of the companion verification script}
 
-The script \texttt{verify.py} checks finite instances and algebraic and
-transition invariants using exact arithmetic. The small physical grids
-cannot fill the theoretical counters of threshold $W=P^2R$. The full
-counter and charging bounds in Sections~\ref{sec:observe}--\ref{sec:close}
-are analytic. The script does not certify the competitive ratio.
+The script \texttt{verify.py} checks finite examples using exact
+arithmetic. The counter and charging bounds in
+Sections~\ref{sec:observe}--\ref{sec:close} are analytic.
+The script does not certify the competitive ratio.
 
 \paragraph{Grid decisions.}
-The $1{,}837$ inputs include all server multisets and equal-length
-request strings on four sites through three labels. On $385$ distinct
-states the script compares binary-level fits with direct enumeration at
-interior breakpoints and between them. The runs check variation,
-crossing directions and marking bounds on traces with $15$ long steps,
-$871$ marks and $10$ hits. Prescribing bits and setting the spatial
-factor to one in $78$ additional runs changes $20$ paths. These tests
-do not establish reachability of those states.
+For at most three labels the script checks the fits by direct
+enumeration at the proposed interior breakpoints and between them.
+The exhaustive four-site block covers $385$ distinct primal states,
+included in the $981$ across the full grid suite. The $1{,}837$
+ordinary runs record $15$ long steps, $871$ marks and $10$ hits.
+In $78$ further runs, prescribing the initial bits and setting the
+spatial factor to one changes $20$ paths and yields no hits. These
+tests do not establish reachability of the prescribed states.
+Both groups have $B=1$. Neither group casts a vote, toggles a bit
+or observes a window.
 
 \paragraph{Counters and observation times.}
-The tests cover $6{,}561$ four-time threshold paths, $9{,}780$ histories
-of six counter updates at thresholds one through four, and $44$ scale
-and width choices. The batch tests assume the common good direction
-proved in Lemma~\ref{lem:vote}. Separate checks cover interval selection
-on $10{,}234$ abstract schedules and crossing geometry on $29{,}900$
-ordered nested gap pairs.
+Two abstract tests are independent of the grid runs. The $9{,}780$
+batch trials apply six counter updates at thresholds one through
+four, assuming the common direction of good votes proved in
+Lemma~\ref{lem:vote}. The $10{,}234$ observation schedules test
+interval selection with prescribed end times. Separate checks cover
+$6{,}561$ threshold paths, $44$ scale and width choices and
+$29{,}900$ ordered pairs of nested gaps.
 
 \paragraph{Real coordinates.}
 On $648$ rational three-label inputs a virtual nearest-site rule tests
 budget changes, replay and pool pairing independently of the grid
 bound. Sections~\ref{sec:real} and~\ref{sec:lower} are analytic.
-The script also tests restricted interval constructions unused in
-the proof of Theorem~\ref{thm:real}.
 
 \section*{Author contributions and use of AI}
 
-Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, verification scripting, and manuscript drafting.
 
 \begin{thebibliography}{9}
 \small
@@ -1191,15 +1191,10 @@ Krati Nayyar and Sharath Raghvendra.
 In \emph{58th IEEE Symposium on Foundations of Computer Science}
 (FOCS), 505--515, 2017.
 
-\bibitem{det}
-Qian Peng and Peiwei Wu.
-Deterministic $O((\log n)^{2/3})$-competitive online metric matching on the real line.
-Zenodo, 2026. \doi{10.5281/zenodo.25755989}{doi:10.5281/zenodo.25755989}.
-
 \bibitem{rand}
 Qian Peng and Peiwei Wu.
-The tight randomized competitive ratio for online metric matching on the real line.
-Zenodo, 2026. \doi{10.5281/zenodo.25750843}{doi:10.5281/zenodo.25750843}.
+Polynomial-time tight $\Theta(\sqrt{\log n})$-competitive randomized online metric matching on the real line.
+Zenodo, 2026. \doi{10.5281/zenodo.25758166}{doi:10.5281/zenodo.25758166}.
 
 \bibitem{PS}
 Enoch Peserico and Michele Scquizzato.
