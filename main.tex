@@ -1,798 +1,1205 @@
 \documentclass[11pt,letterpaper]{article}
-\usepackage[margin=1in,footskip=30pt]{geometry}
+\usepackage[hmargin=0.96in,vmargin=1in,footskip=30pt]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage[hidelinks,bookmarksnumbered]{hyperref}
 \hypersetup{
-  pdftitle={Deterministic O((log n)\string^(2/3))-Competitive Online Metric Matching on the Real Line},
-  pdfauthor={Qian Peng and Peiwei Wu},
-  pdfsubject={Online algorithms and competitive analysis}}
+ pdftitle={Deterministic Online Metric Matching on the Real Line with Competitive Ratio (log n)\string^(1/2+o(1))},
+ pdfauthor={Qian Peng and Peiwei Wu},
+ pdfsubject={Online algorithms and competitive analysis}}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}{Lemma}
 \newtheorem{proposition}{Proposition}
 \newcommand{\ALG}{\operatorname{ALG}}
 \newcommand{\OPT}{\operatorname{OPT}}
-\newcommand{\Q}{\mathcal{Q}}
-\newcommand{\X}{\mathcal{X}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\osc}{\operatorname{osc}}
 \newcommand{\ind}{\mathbf{1}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\abs}[1]{\lvert #1\rvert}
 \newcommand{\ceil}[1]{\lceil #1\rceil}
 \newcommand{\floor}[1]{\lfloor #1\rfloor}
-\newcommand{\abs}[1]{\lvert #1\rvert}
 \newcommand{\doi}[2]{\href{https://doi.org/#1}{#2}}
-\setlength{\emergencystretch}{1.5em}
 \setlength{\parindent}{1.35em}
 \setlength{\parskip}{1pt}
+\setlength{\emergencystretch}{1.5em}
 \clubpenalty=10000
 \widowpenalty=10000
 \raggedbottom
 
-\title{Deterministic $O((\log n)^{2/3})$-Competitive\\
-Online Metric Matching on the Real Line}
+\title{Deterministic Online Metric Matching on the Real Line\\
+with Competitive Ratio $(\log n)^{1/2+o(1)}$}
 \author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
 \date{December 29, 2026}
-
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We give a deterministic $O((\log n)^{2/3})$-competitive algorithm for
-online metric matching on the real line. The $n$ servers have arbitrary
-known locations. Each request is matched immediately and irrevocably
-to an unused server. The bound holds for every prefix, even against an
-adaptive adversary, with no additive term or dependence on coordinate
-spread. We represent the signed crossing count at each cut by a column
-of bits. Two prices for imbalance define reference bits whose integrated
-total variation we bound in terms of the offline optimum. Cycling through $m$
-ordered price pairs as gaps between free servers grow gives a ratio of
-$O(m^2+(1+\log n)/m)$. The key geometric estimate controls repeated
-crossings within a single scale by counting the quarter of each edge
-nearest its server. We give explicit instances on which using the
-fixed pair $(1/4,1/2)$ at every scale incurs a logarithmic ratio.
+For $n$ labeled servers at arbitrary known real coordinates, we give a
+deterministic online metric matching algorithm with competitive ratio
+$O(\sqrt{\log(2n)}\,(1+\log\log(4n)))=(\log n)^{1/2+o(1)}$
+on every prefix against adaptive arrivals, with immediate irrevocable
+assignments, zero additive term and zero advice. This matches the
+exponent $1/2$ in the $\Omega(\sqrt{\log n})$ lower bound of
+Peserico and Scquizzato. We average optimal fits to the request prefix
+over a range of prices for imbalance. Gaps between free servers share
+a rounding threshold, which moves after sufficiently many near-ties
+in a spatial window. A later assignment covering the window allows us
+to compare those near-ties, even when the gaps were used at widely
+separated times. Removing the factor $1+\log\log(4n)$ to obtain
+$O(\sqrt{\log n})$ remains open. The algorithm uses exact real
+arithmetic and exponential-time enumeration of prefix fits.
+We make no polynomial-time claim.
 \end{abstract}
 
 \section{Introduction}
 
-Suppose the servers are at $0$ and $1$ and the first request is at
-$5/8$. If we send it to $0$ and a second request arrives at $0$, we
-pay $13/8$ in total. The optimum pays $3/8$. The two online edges
-cross every cut in $[0,5/8)$ in opposite directions. Their
-contributions there cancel in the final balance. The algorithm pays
-for both crossings. Our goal is to control such cancellations over a
-whole sequence of decisions.
+Place one server at $0$ and another at $8$. A request at $4$ leaves
+either server equally attractive. If we take $0$ and the next request
+is at $0$, we pay $12$ while the optimum pays $4$. Across every cut
+between $0$ and $4$ we paid twice, once in each direction, and the
+optimum never crossed. The difficulty on a longer input is that a cut
+can lie in a succession of growing gaps between free servers. Even a
+small change in the apparent balance of supply and demand can reverse
+a decision in each successive gap.
 
-Let $S=(s_1,\ldots,s_n)$ be a known list of real server coordinates.
-Labels distinguish coincident servers. On seeing $r_t\in\mathbb R$ we
-must choose a previously unused label $i_t$ and pay $\abs{r_t-s_{i_t}}$.
-For a prefix of length $q\le n$, write
+Write $S=(s_1,\ldots,s_n)\in\R^n$ for the known server coordinates.
+Labels distinguish servers at the same point. On arrival of $r_t\in\R$
+the algorithm must choose an unused label $i_t$ before seeing the next
+request. For $0\le t\le n$ let
 \[
- \ALG_q=\sum_{t=1}^q\abs{r_t-s_{i_t}},\qquad
- \OPT_q=\min_{\pi:[q]\hookrightarrow[n]}
-                \sum_{t=1}^q\abs{r_t-s_{\pi(t)}} ,
+ \ALG_t=\sum_{j=1}^t\abs{r_j-s_{i_j}},\qquad
+ \OPT_t=\min_{\pi:[t]\hookrightarrow[n]}\sum_{j=1}^t\abs{r_j-s_{\pi(j)}} .
 \]
-where the minimum is over injections. The adversary may choose both
-the next request and when to stop after observing the matches so far.
+Here $[t]=\{1,\ldots,t\}$ and the minimum is over injections.
+After seeing the assignments so far, the adversary may stop or choose
+the next request.
 
-\begin{theorem}\label{thm:main}
-There is an absolute constant $C$ such that for every $n\ge1$ and
-every $S$, the deterministic algorithm of Section~\ref{sec:algorithm}
-satisfies
+\begin{theorem}\label{thm:real}
+For every $n\ge1$ and every $S$, the deterministic algorithm of
+Sections~\ref{sec:rule} and~\ref{sec:real} satisfies, for an absolute
+constant $C$,
 \[
-          \ALG_q\le C\,\ceil{\log_2(2n)}^{2/3}\,\OPT_q
-          \qquad (0\le q\le n).
+ \ALG_t\le C\sqrt{\log(2n)}\,\bigl(1+\log\log(4n)\bigr)\OPT_t
+ \qquad(0\le t\le n).
 \]
-It uses no advice, recourse or delay. The bound is independent of the
-spread of the coordinates.
+It uses no advice, delay or reassignment. The bound has zero additive
+term and is independent of the spread of the coordinates.
 \end{theorem}
 
-We assume exact real arithmetic and comparisons, including equality.
-The algorithm makes finitely many comparisons at each step. Finding
-the absolute scale of a gap can depend on its size, and the bit cost
-can depend on the coordinate representation. The theorem concerns
-the cost of the matching.
+We use natural logarithms unless the base is indicated. The algorithm
+assumes exact real arithmetic and comparisons, including equality.
+The implementation given here enumerates prefix fits and takes
+exponential time. The theorem concerns matching cost and makes no
+polynomial-time claim.
 
-\subsection{Related work}
+\subsection{The exponent and the remaining gap}
 
-In 1993 Kalyanasundaram and Pruhs~\cite{KP} gave a deterministic
-$O(n)$ guarantee for general metrics, with factor $2n-1$. On the line,
-Raghvendra~\cite{RM} proved in 2018 that deterministic Robust Matching
-is $O(\log n)$-competitive. The $\Omega(\log n)$ example for that
-algorithm shows that improving the order requires a different rule.
-Our algorithm changes how the next server is chosen.
+Kalyanasundaram and Pruhs~\cite{KP} obtained a deterministic ratio of
+$2n-1$ for general metrics. On the line, the input-sensitive analysis
+of Nayyar and Raghvendra~\cite{NR} gave $O(\log^2 n)$ for Robust
+Matching. Raghvendra~\cite{RM} proved the sharp order $\Theta(\log n)$
+for that algorithm. An earlier deterministic construction of ours
+\cite{det} cycles through $m$ pairs of prices as the gaps grow. Its
+bound is $O(m^2+(1+\log n)/m)$, giving $O((\log n)^{2/3})$.
+The quadratic term pays for movement of the reference counts over
+the different price pairs. To improve the exponent we need to control
+many scales with less movement.
 
-Peserico and Scquizzato~\cite{PS} proved an $\Omega(\sqrt{\log n})$
-lower bound even for randomized algorithms against an oblivious
-adversary, using sizes $n=2^i-1$. In particular, the same lower bound
-applies to deterministic algorithms. The gap between the exponents
-$1/2$ and $2/3$ remains open in the deterministic model.
-
-Our companion preprint~\cite{PW} establishes the tight randomized
-ratio $\Theta(\sqrt{\log n})$ against an oblivious adversary. It bounds
-expected cost on inputs fixed independently of the random choices.
-Here the deterministic bound holds on every realized prefix against
-an adaptive adversary, with zero advice, recourse or delay.
-The proof is self-contained.
-
-\subsection{How the exponent arises}
-
-At a fixed cut, an edge changes the signed crossing count by one in
-either direction. For each integer level we record a bit indicating
-whether the count has reached that level. A crossing flips just one
-bit at the cut. The offline optimum pays for the bits that end in a
-different state, while the online cost counts every flip. Even a bit
-that ends in its initial state may be expensive.
-
-We compare the actual count with profiles that minimize an asymmetric
-cost for positive and negative imbalance. A pair of prices gives two
-nested minimizers. Where they agree, we set a reference bit to their
-common value. Where they disagree, we keep the previous value.
-A change now has a cost proportional to the price separation. This
-observation bounds the total variation of $m$ references by
-$O(m^2)\OPT_n$. Two additional pairs at fixed prices bound the
-measure of all bits ever visited by $O(\OPT_n)$, independently of $m$.
-
-At a cut, the gap between neighboring free servers can only grow.
-The algorithm cycles through the $m$ pairs in order of increasing
-gap scale. For a fixed vector of reference bits, all but at most two indices
-in a cycle force a direction, with at most one change across
-the ordered indices. Since successive flips of the same bit alternate,
-only constantly many runs of flips can occur per cycle while this
-vector is fixed. Changes of the vector are charged separately.
-
-Two difficulties remain. The range of scales is unbounded,
-and even one scale may see repeated crossings. We show that only
-$O(1+\log n)$ consecutive scales require a run count. Within a run,
-a crossing near one endpoint forces every opposite crossing to use a
-long edge. The price tests force all long edges in the run to flip the
-bit in the same direction. Counting lengths near the endpoints bounds the total cost by
-a constant times the integrated run count. This gives the tradeoff
-$O(m^2+(1+\log n)/m)$. Section~\ref{sec:fixed} shows that the fixed
-pair $(1/4,1/2)$ can lose a logarithmic factor.
-
-\section{Cut profiles and prices}\label{sec:profiles}
-
-First take a sequence of exactly $n$ requests. At a cut $x$ include
-points at $x$ on the left. Count all multiplicities and put
+Peserico and Scquizzato~\cite[Theorem~2.3]{PS} proved an
+$\Omega(\sqrt{\log n})$ lower bound even for randomized algorithms
+against an oblivious adversary. Section~\ref{sec:lower} gives the
+discrete argument with padding for every $n$. Our randomized
+bound~\cite{rand} gives the matching order $\Theta(\sqrt{\log n})$ in
+expectation on inputs fixed independently of the random choices.
+A deterministic decision must withstand a continuation chosen after
+the adversary sees which label was used. If $\rho_n$ denotes the best
+deterministic ratio in this model, then for some absolute $c,C>0$
+and every $n\ge2$,
 \[
- F_t(x)=\#\{i:s_i\le x\}-\#\{i\le t:r_i\le x\},\qquad
- G_t(x)=F_t(x)-U_t(x),
+ c\sqrt{\log n}\le \rho_n
+ \le C\sqrt{\log(2n)}\,\bigl(1+\log\log(4n)\bigr).
 \]
-where $U_t(x)$ counts the actually free servers on the left after
-$t$ assignments. Thus $G_0=0$ and $G_n=F_n$. Assigning a request
-$r$ to $a<r$ adds one to $G$ on $[a,r)$. Assigning it to $b>r$
-subtracts one on $[r,b)$. A coincident match leaves $G$ unchanged.
+Thus $\rho_n=(\log n)^{1/2+o(1)}$. Whether the remaining
+$1+\log\log(4n)$ factor can be removed to give an exact
+$O(\sqrt{\log n})$ upper bound remains open.
 
-For analysis, partition the interval from the smallest to the largest
-input coordinate at all distinct server and request coordinates.
-Use half-open intervals including the left endpoint and excluding the
-right. Call these positive-length intervals \emph{atoms}. If there is
-only one coordinate, the domain is empty and all costs vanish.
-All profiles below are constant on atoms. Consider the relaxation
+\subsection{Rounding a fitted count}
+
+At each cut we estimate how many unused servers should lie to its
+left. We fit a nondecreasing integer count to the prefix at each of a
+continuum of prices, then take a weighted average. Rounding this mean
+at a fixed half-integer is unstable. A change from $j+1/2-\varepsilon$
+to $j+1/2+\varepsilon$ costs only $2\varepsilon$ in variation but
+can change the rounded count by one. We displace the threshold and
+let several gaps in a common spatial window share the bit controlling
+the displacement. The bit changes only after enough near-ties have
+been recorded at distinct pairs of cuts and scales.
+
+Two estimates explain how sharing helps. On a grid let $A$ be the
+online cost, $\OPT$ the offline optimum and $N_0$ the number of recorded
+near-ties, called \emph{hits}. With $H$ length scales and parameters
+$Q,P$ specified below, we prove
 \[
- \Q_t=\{F_t-Y:Y\text{ is integer-valued and nondecreasing},
-                       \ 0\le Y\le n-t\}.
-\]
-It contains $G_t$. The jumps of $Y$ need not describe an actual set
-of free servers. The algorithm uses $U_t$ to determine availability.
-
-The families shrink with time. Indeed, adding $\ind_{\{x\ge r_t\}}$
-to $Y$ represents the same profile at time $t-1$. Each family is
-closed under pointwise minimum and maximum, since these operations
-preserve the constraints on $Y$. Initially $0\in\Q_0$, and finally
-$\Q_n=\{F_n\}$.
-
-\subsection{A set representation}
-
-A cell $e=(x,k)$ consists of a cut and an integer level
-$-n+1\le k\le n$. Use the measure $\mu$ given by length in $x$
-summed over levels. For $Q\in\Q_t$ write
-\[
- X(Q)=\{(x,k): k\le Q(x)\},\qquad
- I=X(0),\quad Z_t=X(G_t),\quad \X_t=\{X(Q):Q\in\Q_t\}.
-\]
-Since $-t\le F_t\le n$, every profile lies in $[-n,n]$.
-Consequently $\mu(X(Q)\triangle X(Q'))=\int\abs{Q-Q'}\,dx$.
-Minimum and maximum become intersection and union. In particular,
-\begin{equation}\label{eq:cost}
- A:=\ALG_n=\sum_{t=1}^n\mu(Z_t\triangle Z_{t-1}),\qquad
- W:=\OPT_n=\mu(Z_n\triangle I)=\int\abs{F_n}\,dx .
-\end{equation}
-The first identity counts the length of each edge once. For the second,
-every perfect matching has at least $\abs{F_n(x)}$ crossings at $x$.
-Matching the two sorted lists in order attains this bound simultaneously
-at every cut, since its crossings there have only one direction.
-
-\subsection{Two comparisons between minimizers}
-
-For a price $0<\theta<1$ and $X=X(Q)$ define
-\begin{equation}\label{eq:price}
- C_\theta(X)=\theta\mu(X\setminus I)+(1-\theta)\mu(I\setminus X)
-       =\int\big[\theta Q_++(1-\theta)(-Q)_+\big]\,dx ,
-\end{equation}
-where $z_+=\max\{z,0\}$. Write $B_t(\theta)$ for the greatest
-minimizer in $\X_t$ under inclusion, and $Y_t^\theta$ for the
-corresponding $Y$. The cost is modular, meaning that
-\[
- C_\theta(X)+C_\theta(X')=
- C_\theta(X\cap X')+C_\theta(X\cup X').
-\]
-Thus the minimizing sets are closed under union and intersection.
-Their finite union is the greatest minimizer, and the associated
-$Y_t^\theta$ is the pointwise least minimizing $Y$.
-
-For $0<\alpha<\beta<1$ we have
-\begin{equation}\label{eq:order}
-                      B_t(\beta)\subseteq B_t(\alpha).
-\end{equation}
-To see this, put $B=B_t(\alpha)$, $H=B_t(\beta)$ and
-$\delta=\beta-\alpha$. For any $X\in\X_t$, compare $H$ with
-$X\cap H$ at price $\beta$. Modularity gives
-$C_\beta(X\cup H)\le C_\beta(X)$. Since
-$C_\beta(X)-C_\alpha(X)=\delta(\mu(X)-\mu(I))$, we get
-\begin{equation}\label{eq:union}
- C_\alpha(X\cup H)\le C_\alpha(X)-\delta\mu(H\setminus X).
-\end{equation}
-Taking $X=B$ proves~\eqref{eq:order}, as every nonempty difference
-contains a full atom at some level. Comparing $B$ with $X\cup B$
-at price $\alpha$ gives the second useful inequality
-\begin{equation}\label{eq:intersection}
-                     C_\alpha(X\cap B)\le C_\alpha(X).
-\end{equation}
-
-\section{The online algorithm}\label{sec:algorithm}
-
-\subsection{Computing a minimizer from the prefix}
-
-At time $t$ build the grid from the servers and $r_1,\ldots,r_t$.
-We first justify using the minimizer on this grid in place of the one
-defined on the complete input. On a current atom, $F_t$ is constant,
-say $f$. If a finer grid subdivides the atom and the values of $Y$
-there range from $l$ to $u'$, replace them throughout the atom by
-\[
-                     \min\{u',\max\{l,f\}\}.
-\]
-This integer fits between the neighboring values of $Y$. It uniquely
-minimizes the integrand of~\eqref{eq:price} over that range, so the
-replacement strictly decreases cost whenever the values were
-nonconstant. On any extra interval to the left of the known grid,
-$F_t=0$, and to the right $F_t=n-t$. Setting $Y$ to these respective
-values gives zero cost there and preserves monotonicity. Thus every
-minimizer on the finer grid restricts to a minimizer on the current
-grid, and each current minimizer extends with unchanged cost. This
-also handles an empty current grid. In particular, the least minimizing
-$Y$ on the known region is independent of future requests.
-
-For completeness, let $w_i$ and $f_i$ denote the width and balance
-of the $i$th known atom in spatial order. Define
-$\phi_\theta(z)=\theta z_++(1-\theta)(-z)_+$. For integers $0\le y\le n-t$ the minimum cost through atom $i$ with last value $Y_i=y$ satisfies
-\[
- V_0(y)=0,\qquad V_i(y)=w_i\phi_\theta(f_i-y)
-                     +\min_{0\le z\le y}V_{i-1}(z).
-\]
-Among equal-cost paths keep the lexicographically least sequence,
-including in the final minimization over $y$. Since the pointwise
-least minimizer exists, it is also lexicographically least. Only two
-prices need to be evaluated at an interior arrival.
-
-\subsection{Choosing a server}
-
-Let $L=\ceil{\log_2(2n)}$, $m=\ceil{L^{1/3}}$ and $\lambda=9/8$.
-For $1\le j\le m$ use the ordered, disjoint price intervals
-\begin{equation}\label{eq:pairs}
-     \alpha_j=\frac14+\frac{j-1}{2m},\qquad
-     \beta_j=\alpha_j+\frac{1}{4m}.
-\end{equation}
-They lie in $[1/4,3/4]$. Use the smallest free label at any chosen
-coordinate. Each step uses exact real arithmetic and exact comparisons
-for coordinates, costs and powers of $\lambda$, including equality
-at scale boundaries.
-
-On arrival of $r=r_t$, include it in the prefix used for $F_t$ and
-keep the free set from time $t-1$ until the decision is made.
-\begin{enumerate}
-\item If a free server is at $r$, take it. If all free servers are
-strictly on one side of $r$, take the nearest one. Call the latter
-step \emph{exterior}.
-\item Otherwise the step is \emph{interior}. Let $a<r<b$ be the
-nearest free coordinates on the two sides. Set $u=U_{t-1}(r)$ and
-$d=b-a$. Choose the unique $s\in\mathbb Z$ with
-$\lambda^s\le d<\lambda^{s+1}$ and set $j=1+(s\bmod m)$, using the
-nonnegative remainder even for negative $s$. To find $s$, compare
-$d$ with powers of $\lambda$, doubling the magnitude of the exponent
-until the scale is bracketed, then use integer binary search.
-\item Evaluate the tests
-\begin{equation}\label{eq:tests}
- \text{left:}\quad Y_t^{\beta_j}(r^-)<u,\qquad
- \text{right:}\quad Y_t^{\alpha_j}(r)\ge u .
-\end{equation}
-Here $r^-$ denotes the atom immediately left of $r$, and $r$ denotes
-the atom beginning there. If exactly one test holds, choose that side.
-If both or neither hold, choose the nearer server, breaking a distance
-tie to the left.
-\end{enumerate}
-Remove the chosen label permanently. Recomputing an auxiliary profile
-never changes an earlier assignment.
-
-\paragraph{A tie in the minimization.}
-In the opening example, $m=2$, $d=1$ and $s=0$, so the first request
-uses $(\alpha_1,\beta_1)=(1/4,3/8)$. The two balances are $1,0$.
-The constant choices $Y=0$ and $Y=1$ cost $5\theta/8$ and
-$3(1-\theta)/8$, respectively. The remaining choice $(0,1)$ costs
-their sum. At $\theta=3/8$ the constants tie, so the least minimizer
-is $Y=0$. At $\theta=1/4$ it wins strictly. Since $u=1$, only the
-left test passes. The algorithm takes the longer edge to $0$.
-
-\subsection{What a flip certifies}\label{sec:flips}
-
-Choosing $a$ would add cells at level $k=G_{t-1}(x)+1$ on $[a,r)$.
-Choosing $b$ would delete cells at level $k=G_{t-1}(x)$ on $[r,b)$.
-The free count is $u$ throughout $[a,b)$, and the new request reduces
-$F$ by one on the right piece alone. Thus on both pieces the candidate
-level is
-\begin{equation}\label{eq:level}
-                        k=F_t(x)-u+1.
-\end{equation}
-The candidate cell belongs to $B_t(\theta)$ exactly when
-$Y_t^\theta(x)<u$. These membership bits are nonincreasing from
-$a$ to $b$, even when the candidate level changes.
-
-Put $B=B_t(\alpha_j)$ and $H=B_t(\beta_j)$. The left test puts
-all left candidates in $H$, and the right test puts all right
-candidates outside $B$. If neither test holds, failure on the right
-puts every left candidate in $B$, and failure on the left puts every
-right candidate outside $H$. Since $H\subseteq B$, we obtain the
-following implications for each cell $e$ actually flipped.
-\[
-\begin{array}{lcc}
- &\text{addition (new value 1)}&\text{deletion (new value 0)}\\[2pt]
- \text{Every interior edge} & e\in B & e\notin H\\
- \text{Interior edge longer than }d/2 & e\in H & e\notin B
-\end{array}
-\]
-Indeed, an edge strictly longer than $d/2$ can be chosen only when
-its own test passes and the other fails. Call such an edge and all
-its flips \emph{long}. A tie at $d/2$ counts as short.
-
-If all free servers are on the left, \eqref{eq:level} holds on the
-crossed interval with $u=n-t+1$. Every addition then belongs to every
-feasible set. If all free servers are on the right, take $u=0$, so
-every deletion lies outside every feasible set. Both statements follow
-from $0\le Y\le n-t$.
-
-\section{Variation of the reference bits}\label{sec:variation}
-
-The minimizer at a single price may change when two alternatives have
-almost equal cost. To charge a change, we use two prices and retain
-the previous bit wherever the two minimizers disagree. Fix
-$0<\alpha<\beta<1$ and define
-\begin{equation}\label{eq:reference}
- P_0=I,\qquad P_t=(P_{t-1}\cap B_t(\alpha))\cup B_t(\beta).
-\end{equation}
-The reference sets $P_t$ are used only in the analysis. They need
-not belong to $\X_t$.
-
-\begin{lemma}\label{lem:variation}
-For $\delta=\beta-\alpha$ the total variation satisfies
-\begin{equation}\label{eq:variation}
-          \sum_{t=1}^n\mu(P_t\triangle P_{t-1})\le (2/\delta+1)W.
-\end{equation}
-\end{lemma}
-\begin{proof}
-Let $D_t=\sum_{i=1}^t\mu(P_{i-1}\setminus P_i)$ count deletions by
-measure. We charge both the deletions already made and the reference
-bits still missing from a comparison set. More precisely, for every
-$X\in\X_t$ we claim
-\begin{equation}\label{eq:potential}
-            C_\alpha(X)\ge\delta\big(D_t+\mu(P_t\setminus X)\big).
-\end{equation}
-At time zero this follows from~\eqref{eq:price} and
-$1-\alpha\ge\delta$.
-
-Suppose the claim holds at time $t-1$. Let $B=B_t(\alpha)$,
-$H=B_t(\beta)$ and $R=P_{t-1}\cap B$. The set $(X\cup H)\cap B$
-is feasible at time $t$ and hence at time $t-1$. By
-\eqref{eq:union}, \eqref{eq:intersection} and the induction hypothesis,
-\begin{align*}
- C_\alpha(X)
- &\ge C_\alpha((X\cup H)\cap B)+\delta\mu(H\setminus X)\\
- &\ge \delta\big[D_{t-1}+\mu(P_{t-1}\setminus B)
-         +\mu(R\setminus(X\cup H))+\mu(H\setminus X)\big].
-\end{align*}
-Since $H\subseteq B$, the deleted part is $P_{t-1}\setminus B$.
-Thus the first two terms in brackets give $D_t$. The last two
-measure disjoint sets with union $(R\cup H)\setminus X=P_t\setminus X$.
-This proves~\eqref{eq:potential}.
-
-At time $n$ the only feasible set is $Z_n$, forcing $P_n=Z_n$.
-It follows that $\delta D_n\le C_\alpha(Z_n)\le W$. Insertions
-minus deletions have measure $\mu(Z_n)-\mu(I)\le W$. The total
-variation is therefore at most $2D_n+W$.
-\end{proof}
-
-\subsection{Changes and first visits}
-
-For the pairs in~\eqref{eq:pairs} write $P_t^j$ for the reference
-sets. At each cell let
-\[
- v_t(e)=(\ind_{\{e\in P_t^j\}})_{j=1}^m,\qquad
- T_e=\#\{1\le t\le n:v_t(e)\ne v_{t-1}(e)\}.
-\]
-Each vector change requires at least one coordinate change. Summing
-Lemma~\ref{lem:variation} with $\delta=1/(4m)$ gives
-\begin{equation}\label{eq:changes}
-                       \int T_e\,d\mu(e)\le (8m^2+m)W.
-\end{equation}
-
-Let $E=\bigcup_{t=1}^n(Z_t\triangle Z_{t-1})$ be the cells ever
-flipped. The scale count will multiply $\mu(E)$, so it is essential
-to bound this measure independently of $m$. Use two more reference
-pairs, $(1/8,1/4)$ and $(3/4,7/8)$. If a cell starts at zero, its
-first flip puts it in $B_t(1/4)$ by Section~\ref{sec:flips} and
-\eqref{eq:order}. The first extra reference is then one and has
-changed at least once. If it starts at one, its first flip puts it
-outside $B_t(3/4)$, forcing the second extra reference to zero.
-Both arguments cover exterior steps. Each extra pair has variation
-at most $17W$ by Lemma~\ref{lem:variation}. Hence
-\begin{equation}\label{eq:visited}
-                             \mu(E)\le 34W.
-\end{equation}
-
-\subsection{Ordering the reference bits}
-
-At time $t$ abbreviate $B^j=B_t(\alpha_j)$ and $H^j=B_t(\beta_j)$.
-By~\eqref{eq:order} and~\eqref{eq:reference},
-\[
- H^j\subseteq P_t^j\subseteq B^j,\qquad
- B^{j+1}\subseteq H^j\quad (1\le j<m).
-\]
-Thus $v_t(e)$ has $h$ leading ones followed by $m-h$ zeros.
-For $j<h$ the cell lies in $H^j$, and for $j>h+1$ it lies outside
-$B^j$. The flip rules give the following restrictions for an interior
-step, using the vector \emph{after} incorporating $r_t$.
-\begin{equation}\label{eq:directions}
-\begin{array}{c|ccc}
- \text{index} & j<h & j=h\text{ or }j=h+1 & j>h+1\\ \hline
- \text{allowed new bit} & 1 & 0\text{ or }1 & 0
-\end{array}
-\end{equation}
-Ignore indices outside $1,\ldots,m$. In addition, every long flip
-sets the actual bit to the $j$th reference bit, including at the two
-exceptional indices. Indeed, a long addition lies in $H^j$ and a
-long deletion lies outside $B^j$.
-
-\section{Counting runs and repeated crossings}\label{sec:runs}
-
-\subsection{How many scales matter?}
-
-Classify interior steps by their gap $d$ as follows.
-\[
-\begin{array}{c|ccc}
-  &\text{small}&\text{middle}&\text{large}\\ \hline
-  \text{gap width}&d\le A/(2n)& A/(2n)<d\le 2A & 2A<d
-\end{array}
-\]
-If $A=0$ there are no crossings. We use $A$ only after the execution ends.
-Small steps cost at most $A/2$ in total, since each costs at most
-$A/(2n)$.
-
-Fix a cut $x$. On each side of $x$ the nearest free server can only
-recede or disappear. As before, a server at $x$ is on the left. If an interior edge crosses $x$, the free coordinates
-$a,b$ bracketing its request also bracket $x$, with $a\le x<b$.
-Hence the gaps at successive interior crossings are nested by
-inclusion. This remains true if there are several labels at an
-endpoint.
-
-Once an exterior edge crosses $x$, free servers remain on at most
-one side of $x$. At a large interior crossing, at most one side
-has a free server within distance $A$ of $x$, since the gap exceeds
-$2A$. Every edge has length at most $A$. Thus from the first large
-or exterior crossing onward, all crossings at $x$ have the same
-direction. Each level at that cut can flip at most once in this part
-of the sequence. Large and exterior steps together therefore cost
-at most $\mu(E)$.
-
-Between two middle flips of a cell, all intervening flips of that
-cell are middle, by the same monotonicity of gaps and disappearance
-of endpoints. Thus the middle flips of a cell still alternate in
-value. Their scale indices never decrease. The upper width
-threshold is $4n$ times the lower one, so all middle scales lie in
-a consecutive integer range of size at most
-\begin{equation}\label{eq:scales}
-                        K=2+\ceil{\log_\lambda(4n)}.
-\end{equation}
-Only the location of this range can depend on the absolute size of $A$.
-
-\subsection{Counting runs between reference changes}
-
-List the middle flips of a cell $e$ in time order. A \emph{run} is a
-maximal consecutive part of this list with a common pair $(s,v_t(e))$.
-Let $N_e$ count these runs, with $N_e=0$ for an empty list, and let
-$N=\int N_e\,d\mu(e)$.
-
-\begin{lemma}\label{lem:runs}
-The integrated run count satisfies
-\begin{equation}\label{eq:runs}
-       N\le 4\big[(K/m+2)\mu(E)+(8m^2+m)W\big].
-\end{equation}
-\end{lemma}
-\begin{proof}
-Partition the list by the cycle number $\floor{s/m}$. At most
-$K/m+2$ cycles meet the scale range in~\eqref{eq:scales}, including
-when the range starts at a negative scale. Within a cycle, split
-whenever two consecutive listed flips see different vectors. Such a
-split requires a vector change in the time interval after the earlier
-flip and through the later one. These intervals are disjoint. Hence
-for $e\in E$ there are at most $K/m+2+T_e$ pieces altogether.
-
-In a piece, $j$ is nondecreasing and the number $h$ in
-\eqref{eq:directions} is fixed. The entire part with $j<h$ contains
-at most one flip, since it permits only additions and the new values
-alternate. The part with $j>h+1$ likewise contains at most one
-deletion and no additions. Each of the two remaining indices accounts
-for at most one run, since fixing the cycle and the index fixes the
-scale. This gives at most four runs per piece, also for $h=0$ or
-$h=m$. Integrating and applying~\eqref{eq:changes} proves the claim.
-\end{proof}
-
-The term for vector changes in~\eqref{eq:runs} is paid once over the
-entire list. Charging it afresh in each cycle would lose the desired
-tradeoff.
-
-\subsection{Repeated flips at one scale}
-
-Several free labels may occupy the same endpoint. Even with distinct
-locations, successive gaps can increase very little. A run count alone
-therefore gives no immediate bound on the number of crossings in a
-run. To measure their cost, mark the quarter of each middle edge
-nearest its matched server. A flip is marked if its cut belongs to
-that quarter. We count the exact length of a mark even if it ends
-inside an atom.
-
-Let $M$ be the cost of all middle steps, and let $J$ be the cost of
-the long edges among them.
-\begin{lemma}\label{lem:marks}
-We have $J\le4N$ and $M\le20N$.
-\end{lemma}
-\begin{proof}
-Fix a run at $(x,k)$ and put $D=\lambda^s$. At its listed events
-the two endpoint distances $x-a$ and $b-x$ are separately
-nondecreasing, and their sum lies in $[D,\lambda D)$. Each distance
-therefore increases by at most $(\lambda-1)D$ over the run.
-
-Suppose a marked flip uses the left endpoint. At that event,
-$x-a\le (r-a)/4\le\lambda D/4$. At every event in the run,
-\[
-           x-a\le(\lambda/4+\lambda-1)D=13D/32<D/2 .
-\]
-Thus $x$ stays strictly in the left half of the gap. Any edge to
-the right endpoint that crosses $x$ has length at least $b-x>d/2$
-and cannot be marked at $x$. The same argument with left and right
-interchanged applies to a mark at the right endpoint. Consequently
-all marks in the run use one side, and every opposite flip is long.
-
-Long flips in the run set the same bit value, since both the price
-index and the reference vector are fixed. There can be at most one
-marked long flip. Indeed, two such flips would have an opposite flip
-between them by alternation, and that flip would also be long. More
-generally, between each two consecutive marks there is a long flip
-of the opposite direction. The intervening portions are disjoint, so
-the number of marks is at most one plus the number of long flips.
-
-Integrate the two counts in this order. The marked parts of long
-edges have total measure $J/4$ with multiplicity. The marked parts
-of all middle edges have measure $M/4$ with multiplicity. Hence
-\[
-                   J/4\le N,\qquad M/4\le N+J\le 5N .
-\]
-This proves both bounds.
-\end{proof}
-
-\section{The competitive ratio}\label{sec:conclusion}
-
-\begin{proof}[Proof of Theorem~\ref{thm:main}]
-The estimates so far hold for every positive integer $m$. Combine
-the small, large and exterior bounds with Lemma~\ref{lem:marks}.
-Moving the small-step contribution to the left and then using
-\eqref{eq:visited} and~\eqref{eq:runs} gives
-\begin{equation}\label{eq:bound}
  \begin{aligned}
- A &\le A/2+\mu(E)+20N,\\
- A &\le 2\mu(E)+40N\\
-   &\le \big[68+160\{34(K/m+2)+8m^2+m\}\big]W .
+ A &\le 2^{40}Q\OPT+2^{18}N_0,\\
+ N_0 &\le (3\cdot 2^{61}+2^{12})Q\OPT+
+               3\cdot 2^{16}H^2 A/\sqrt P .
  \end{aligned}
+\]
+The first estimate charges repeated crossings to movement of a
+reference count or to hits. For the second, observe a window at the
+first later assignment long enough to cover it. At that time the
+actual unused count is constant across the window. In most windows
+the fitted count is nearly constant as well. Away from window boundaries,
+the hits for which the fit has changed little since they occurred all
+favor the same bit value. Repeated changes then require other votes,
+whose number we can bound.
+
+Observation times in different windows need not follow the order of
+the hits. We select disjoint time intervals separately at each cut and
+bound the hits skipped in doing so by a one-direction crossing
+argument. All charges refer to a single execution. The observations
+are used only in the proof. The price comparison and the marking of
+crossings build on~\cite{det}, and the reduction to bounded grids
+builds on~\cite{rand}. We prove the estimates and the reduction here.
+
+\subsection{The grid problem and the choice of scales}\label{sec:grid}
+
+The grid consists of sites $0,\ldots,M$ with $M\ge1$. We index a unit
+edge by its left endpoint $x\in\{0,\ldots,M-1\}$ and use the same
+index for its cut. Choose a power of four $H\ge16$ with $(9/8)^H>M$.
+Write $\lambda=\log_2 H$ and set
+\[
+ B=\max\{2^i:i\in\Z_{\ge0},\ 2^i\le\sqrt H/\lambda\},
+ \qquad Q=H/B,\qquad P=2^{120}H^{16}.
+\]
+In particular $B\ge1$ and $B\lambda^2\le Q\le 2\sqrt H\,\lambda$.
+A bit is shared over at most $B$ consecutive scales. The two charges
+that govern this choice are proportional to $H/B$ for changing
+epochs and to $B\lambda^2$ for discarding intervals with large
+oscillation. Our choice balances them up to a constant factor.
+
+\begin{theorem}[Grid bound]\label{thm:grid}
+For any $N\ge1$ labeled servers on the grid, allowing repetitions,
+and any sequence of at most $N$ grid requests, the rule in
+Section~\ref{sec:rule} satisfies
+\begin{equation}\label{eq:grid}
+                         A\le 2^{84} Q \OPT ,
 \end{equation}
-If $W=0$, \eqref{eq:visited} already forces $A=0$ by~\eqref{eq:cost}.
-For $L=\ceil{\log_2(2n)}$ we have $K\le 9+6L\le15L$, since
-$(9/8)^6>2$. Taking $m=\ceil{L^{1/3}}$ puts $m$ between $L^{1/3}$
-and $2L^{1/3}$. Substitution in~\eqref{eq:bound} gives
-$A\le 97{,}988\,L^{2/3}W$. The constant is coarse. The improvement
-over a logarithmic ratio comes from balancing $K/m$ against $m^2$.
+where $A$ is the cost incurred and $\OPT$ the minimum injection cost.
+\end{theorem}
 
-For any realized prefix of length $q<n$, take an optimal injection
-for those $q$ requests. Append one request at each label it leaves
-unused, with multiplicities. Extending the injection costs nothing
-more, and restricting any perfect matching gives a feasible injection
-for the prefix. The optimum of the completion is therefore exactly
-$\OPT_q$. The algorithm acts identically on the common prefix and
-incurs only nonnegative costs after it. Applying the full bound to
-this completion proves the prefix inequality, even if the stopping
-decision used all previous assignments.
+It suffices to analyze $N$ requests. To extend a prefix, append one
+request at the location of each label left unused by a minimum
+injection. The full optimum equals the prefix optimum by extension
+and restriction, and the online cost cannot decrease. On a full
+input, each matching costs the number of unit edges crossed with
+multiplicity. At each edge the signed difference of the two crossing
+counts is fixed by the supply and demand through $x$. Matching the
+two sorted lists crosses each edge in at most one direction, so $\OPT$
+is the sum of the absolute final imbalances.
+
+\section{Price profiles and variation}\label{sec:prices}
+
+After request $t$ let $F_t(x)$ be the number of original servers
+through $x$ minus the number of requests through $x$, endpoints
+included. Write $m=N-t$ and suppress $t$ where convenient. An
+unused pool of $m$ labels has a nondecreasing cumulative count.
+We relax the location constraints on that pool and consider
+\[
+ \mathcal Q_t=\{q=F_t-Y:\ Y\text{ is nondecreasing and integer valued},
+                               \ 0\le Y\le m\}.
+\]
+The relaxation allows a profile even when its increments would
+require unused labels at unavailable sites. The actual unused pool
+will always be maintained separately.
+
+The families $\mathcal Q_t$ shrink with $t$. Indeed, adding
+$\ind_{\{x\ge r_t\}}$ to $Y$ represents the same $q$ one step earlier.
+Each family is closed under coordinatewise minimum and maximum,
+denoted by $\wedge$ and $\vee$. At price $0<\theta<1$ let $q_t^\theta$
+be the greatest minimizer on $\mathcal Q_t$ of
+\[
+ C_\theta(q)=\sum_x\bigl[\theta q(x)_+ +(1-\theta)(-q(x))_+\bigr],
+ \qquad z_+=\max\{z,0\}.
+\]
+Taking the minimum and maximum of two profiles preserves the sum
+of their costs at a common price. Thus the finite set of minimizers
+has a greatest element. Moreover $q_t^\theta$ decreases weakly with
+$\theta$. If $q_t^l$ lay below $q_t^h$ on any edge for $l<h$, replacing the former by their maximum and the latter by their
+minimum would reduce the combined cost by
+$(h-l)\sum_x(q_t^h(x)-q_t^l(x))_+>0$.
+
+Initially all fits vanish, and finally every fit equals $F_N$.
+The price dependence is piecewise constant apart from the choice at
+finitely many breakpoints. Indeed each candidate has an affine cost,
+and we can enumerate all candidates and their pairwise intersections.
+The greatest-minimizer convention applies also at ties.
+
+\subsection{A marker between two prices}
+
+A single fit can change when two affine costs nearly agree. For a
+pair $l<h$ we retain the previous value whenever it is still between
+the two fits. More precisely, start $Z_0=0$ and update each edge by
+\[
+                   Z_t=q_t^h\vee(Z_{t-1}\wedge q_t^l).
+\]
+For a time sequence $z$ we write $\TV z$ for the sum of its absolute
+successive changes, with a subscript for a restriction of the time
+interval.
+
+\begin{lemma}\label{lem:marker}
+For every $0<l<h<1$ the marker satisfies
+\begin{equation}\label{eq:marker}
+            \sum_x\TV Z(x)\le \left(1+\frac{2}{h-l}\right)\OPT .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Let $D_t$ be the sum of all downward movements of $Z$ on all edges
+through time $t$. We prove for every $q\in\mathcal Q_t$ that
+\[
+ C_l(q)\ge(h-l)\left[D_t+\sum_x(Z_t(x)-q(x))_+\right].
+\]
+Initially the coefficient $1-l$ of the negative part suffices.
+At time $t$ we can replace $q$ by $q\wedge q_t^l$. This can only
+decrease the cost, by optimality against $q\vee q_t^l$, and can only
+increase the required right side. Assume therefore that $q\le q_t^l$.
+
+Put $q'=q\vee q_t^h$, feasible also at time $t-1$. Optimality of
+$q_t^h$ against $q\wedge q_t^h$, and
+$C_h(w)-C_l(w)=(h-l)\sum_x w(x)$, give
+\[
+ C_l(q)\ge C_l(q')+(h-l)\sum_x(q_t^h(x)-q(x))_+ .
+\]
+Apply the induction hypothesis to $q'$. Edge by edge, clipping gives
+\[
+ (Z_{t-1}-q')_+ +(q_t^h-q)_+
+       =(Z_{t-1}-Z_t)_+ +(Z_t-q)_+ .
+\]
+Indeed a drop occurs only above $q_t^l$, and a rise only below
+$q_t^h$. This proves the induction. At the end
+$(h-l)D_N\le C_l(F_N)\le \OPT$. The total variation is
+$2D_N+\sum_x F_N(x)$, and $\sum_x\abs{F_N(x)}=\OPT$.
 \end{proof}
 
-\section{Why the fixed pair can lose a logarithmic factor}\label{sec:fixed}
+Use two markers, with price pairs $(1/16,1/8)$ and $(7/8,15/16)$.
+At edge $x$ take the smallest interval $[L(x),U(x)]$ containing
+zero and the entire paths of both markers. Every fit at a price in
+$[1/8,7/8]$ lies between the two markers at that time, by price
+monotonicity. Writing $v(x)=U(x)-L(x)$, we obtain
+\begin{equation}\label{eq:range}
+                        \sum_x v(x)\le 66\OPT .
+\end{equation}
+The interval is an analytical bound on the whole execution and need
+never be computed by the algorithm.
 
-Consider the simplification that takes $m=1$ for every $n$. It always
-uses $(\alpha,\beta)=(1/4,1/2)$. The following construction borrows
-the idea of leaving opposite outer endpoints free in sibling blocks
-from Antoniadis, Fischer and T\"onnis~\cite{AFT}. We determine the
-decisions directly from the two price tests, without any locality or
-symmetry assumption.
+\subsection{Oscillation on selected time intervals}
 
-\begin{proposition}\label{prop:fixed}
-For every $n=2^h$ with $h\ge1$, there is an input on which the
-fixed-pair rule has
+Normalize the price by $\theta(y)=1/4+y/2$, $0\le y\le1$. For every
+integer $k$ define
 \[
-                \ALG_n=5nh-6(n-1),\qquad \OPT_n=5(n-1)-1 .
+ p_{k,t}(x)=\abs{\{y\in[0,1]: q_t^{\theta(y)}(x)\ge k\}},
 \]
-\end{proposition}
+where the bars denote length. This set is an initial interval up to
+endpoints. Only $L(x)<k\le U(x)$ can contribute to a change.
+We shall compare values at different times for different edges.
+The following estimate permits the intervals to be chosen after the
+execution is known.
 
-\paragraph{The input.}
-Place servers at $0,10,\ldots,10(n-1)$. Give the full block sign
-$+1$. For a block of $w\ge2$ servers with leftmost coordinate $a$
-and sign $\sigma\in\{+1,-1\}$, process its left half with sign $+1$,
-then its right half with sign $-1$, then issue the request
+\begin{lemma}\label{lem:osc}
+For each $x$ take a family $\mathcal I_x$ of at most $H$ time
+intervals ordered without overlap, allowing shared endpoints. With
+$\osc_I$ denoting maximum minus minimum on $I$,
+\begin{equation}\label{eq:osc}
+ \sum_x\sum_{I\in\mathcal I_x}\sum_{k\in\Z}
+                  (\osc_I p_k(x))^2\le 2^8\lambda \OPT .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Use meshes of step $\eta=2^{-j}$ in $y$, for $1\le j\le\lambda+3$.
+For every cell use the marker at its two endpoint prices. If
+$\osc_I p_k(x)>2\eta$, some closed cell lies strictly between the two
+extreme values. At one extreme both fits in that cell are at least
+$k$, and at the other both are below $k$. Its marker must cross the
+level during $I$. The strict containment handles ties at breakpoints.
+
+At a fixed mesh there are at most $\eta^{-1}(1+4/\eta)\OPT$ such
+triples $(x,I,k)$, by~\eqref{eq:marker}. A jump pays for exactly the
+number of integer levels it crosses, and the intervals at a given edge
+use disjoint time steps. Charge each triple to the coarsest mesh
+that qualifies. Its squared oscillation is at most $16\eta^2$, so
+each mesh costs at most $80\OPT$. The remaining squares are at most
+$1/H^2$ each, with at most $H\sum_xv(x)$ relevant triples. Now use
+\eqref{eq:range} and $80(\lambda+3)+66/H\le 2^8\lambda$.
+\end{proof}
+
+\section{Averaging the fits and measuring their width}\label{sec:mean}
+
+For any bounded integer-valued family $q(y)$ decreasing weakly in
+$y$, put $p_k=\abs{\{y:q(y)\ge k\}}$. Define
 \[
-                          a+5(w-1)+\sigma .
+ w(p)=3p^2-2p^3,\qquad
+ s=\sum_{k\in\Z}\bigl(w(p_k)-\ind_{\{k\le0\}}\bigr),\qquad
+ d=1+\sum_{k\in\Z}w(p_k)(1-w(p_k)).
 \]
-A singleton issues nothing. After the full block, issue one last
-request at zero. Each elementary gap between successive servers
-receives one request at distance $5+\tau$ from its left endpoint,
-where $\tau$ is the sign of the block split by that gap.
+The sums have finite support after subtraction. Counting levels shows
+that $s=\int_0^1q(y)w'(y)\,dy$. The width $d$ measures how many levels
+have appreciable weight on both sides. Shifting every $q(y)$ by an
+integer shifts $s$ by the same amount and preserves $d$. For two
+pointwise ordered families the corresponding $w(p_k)$ all change in
+the same direction. Since $z(1-z)$ is $1$-Lipschitz on $[0,1]$, the
+change in $d$ is then at most the absolute change in $s$.
 
-With four servers, the two child blocks leave $0$ and $30$ free.
-The parent request at $16$ takes $30$, leaving $0$ for the last
-request. The following table records both tests and the cost at each step.
+\paragraph{Space.}
+Use $q(y)=q_t^{\theta(y)}(x)$ and denote the fitted unused count by
+$Y^*(x)=F(x)-s(x)$. It is nondecreasing in $x$, being a weighted
+average of the nondecreasing counts $F-q^\theta$. The families
+$q^\theta-F$ at two edges are ordered, so the translation property
+gives
+\begin{equation}\label{eq:space}
+             \abs{d(x)-d(x')}\le\abs{Y^*(x)-Y^*(x')}.
+\end{equation}
+Also $L(x)\le s(x)\le U(x)$ and $1\le d(x)\le1+v(x)/4$.
+
+\paragraph{Time.}
+Two observations at the same edge need not be ordered. Use primes
+for the second observation and put $E=\sum_k(p'_k-p_k)^2$. Then
+\begin{equation}\label{eq:time}
+          \max\{\abs{s'-s},\abs{d'-d}\}\le 6\sqrt{dE}+3E .
+\end{equation}
+Indeed $w'(p)=6p(1-p)\le6\sqrt{w(p)(1-w(p))}$ and $\abs{w''}\le6$.
+Taylor's inequality and Cauchy--Schwarz bound the sum of the absolute
+changes of the $w(p_k)$ by $6\sqrt{(d-1)E}+3E$. This bounds both
+changes in~\eqref{eq:time}. We may increase $E$ to the sum of squared
+oscillations on any interval containing the observations. The
+vanishing derivative at both endpoints is useful here. Levels with
+$p_k$ close to zero or one contribute little to the linear term.
+
+\paragraph{Shifted prices.}
+Put $\delta=1/(2^{20}B)$. Besides the central fit, use prices
+$\theta(y)+\delta$ and $\theta(y)-\delta$, with statistics
+$(s^+,d^+)$ and $(s^-,d^-)$ respectively. The higher prices give the
+smaller mean. For analysis, for each $y$ run the marker of
+Lemma~\ref{lem:marker} between these two prices. The markers decrease
+weakly in $y$ because clipping preserves this order. Write $m_0,d_0$
+for their mean and width. Both the central fit and the marker family
+lie pointwise between the two shifted fits. All these families use
+prices within $[1/8,7/8]$ or are bounded by fits there, so the same
+bounds in terms of $v$ apply. We shall use
+\begin{equation}\label{eq:shifts}
+ s^-(x)-s^+(x)\le 8\delta v(x),\qquad
+ \sum_x\bigl(\TV m_0(x)+\TV d_0(x)\bigr)\le 2^{22}B \OPT .
+\end{equation}
+For the first estimate the two price shifts move the normalized
+endpoint of each initial interval by at most $4\delta$ in total,
+even after clipping to $[0,1]$. Use $\max w'\le2$. For the second,
+the sum over levels of the absolute changes of $w(p_k)$ for the
+markers at one step equals the integral of the absolute marker change
+with density $w'$. Indeed at each level the two initial intervals are
+nested, and at fixed $y$ we count the integer levels crossed.
+Applying~\eqref{eq:marker} under the integral bounds the sum of
+both variations by $2(1+1/\delta)\OPT$, as required.
+
+\section{The deterministic grid rule}\label{sec:rule}
+
+Take a free server at the request site whenever possible. Outside
+the span of the free sites take the nearest free site. Always break
+ties between labels at a site by a fixed order. In the remaining case
+the request $r$ lies strictly inside a gap with adjacent free sites
+$\ell<r<h$. For this \emph{interior} decision the scale is
 \[
-\begin{array}{r|cccc}
- \text{request} & 6 & 24 & 16 & 0\\ \hline
- \text{left test}  & \text{no} & \text{yes} & \text{no} & \text{--}\\
- \text{right test} & \text{no} & \text{no}  & \text{no} & \text{--}\\
- \text{chosen server} & 10 & 20 & 30 & 0\\
- \text{cost} & 4 & 4 & 14 & 0
-\end{array}
+             j=\floor{\log_{9/8}(h-\ell)}\in\{0,\ldots,H-1\}.
 \]
+All fits include the current request. All bits used in making and
+recording the decision have their values from before the assignment.
 
-\subsection{Computing one level by a suffix}
+\subsection{Shared thresholds}
 
-To evaluate the tests it suffices to know where $Y_t^\theta$ first
-reaches the level $u$. More generally, for $1\le\ell\le n-t$, the
-atoms with $Y\ge\ell$ must form a suffix. Increasing $Y$ from
-$\ell-1$ to $\ell$ at $x$ changes cost per unit length by
+For each $a\in\{1,2,4,\ldots,B\}$ divide the scales, starting at zero,
+into consecutive epochs of $B/a$ scales. There are $Qa$ epochs for
+this $a$. For an epoch ending at scale $j_{\max}$ define
 \[
- c_\ell(x)=
+ R=\ceil{(9/8)^{j_{\max}+1}},\qquad W=P^2R,\qquad U_0=PW .
+\]
+Here $R$ bounds the length of any gap in the epoch. Partition the
+edges into windows of $W$ consecutive edges starting at zero,
+formally padding the last window to full length. A window for this
+$a$ and epoch has one bit, initially off, and a counter, initially
+zero. Only windows meeting the grid need to be stored.
+
+In a window with boundary points $z$ and $z+W$ use the spatial factor
+\[
+ \psi(x)=\min\left\{1,\frac P W\min\{x+1/2-z,z+W-x-1/2\}\right\}.
+\]
+Let $t_a(d)$ equal one for $a\le d\le2a$ and zero for
+$d\le a/2$ or $d\ge4a$, with linear interpolation on the remaining
+two intervals. At scale $j$, use for each $a$ the epoch containing
+$j$ and the window containing $x$. Denote its bit by $\beta_a(x)$
+and its spatial factor by $\psi_a(x)$, suppressing $j$ and the
+time. Set
+\begin{equation}\label{eq:field}
+ b(x,d)=-\frac18+\frac14\max_a\{\beta_a(x)\psi_a(x)t_a(d)\}.
+\end{equation}
+The possible displacements lie in $[-1/8,1/8]$. The function is
+$1/2$-Lipschitz in $d$ because the largest tent slope is $2/a$.
+At fixed $d$, its values at any two edges of the gap differ by at
+most $1/(4P)$. In fact, each bit times its spatial factor extends
+continuously by zero at window boundaries, with slopes bounded by
+$P/W$. Across a gap of length at most $R$ this costs at most $1/P$
+before the factor $1/4$. Both bounds pass to the maximum.
+
+\subsection{Which label to take}
+
+Let $u$ be the number of free labels through $r$ just before serving
+it, and put $\sigma=1/256$. Compute
+\[
+                  Z^\pm(x)=F(x)-s^\pm(x)+b(x,d^\pm(x)).
+\]
+The two tests are
+\[
+ \begin{aligned}
+  \text{left passes}\quad &\Longleftrightarrow\quad
+             Z^+(r-1)\le u-1/2-\sigma,\\
+  \text{right passes}\quad &\Longleftrightarrow\quad
+             Z^-(r)\ge u-1/2+\sigma .
+ \end{aligned}
+\]
+If exactly one passes, take that side. If both or neither pass, take
+the nearer free site, breaking equal distances to the left.
+
+For example, at the first request in the opening example the fit
+with $Y=0$ costs $4\theta$ and that with $Y=1$ costs $4(1-\theta)$.
+Any other feasible $Y$ switches from zero to one inside the gap and
+cannot improve the smaller cost. Thus $s$ is $1/2$ to the left of
+the request and $-1/2$ to the right. On both sides $Y^*=1/2$.
+Initially $b=-1/8$. The small price shifts change the means by at
+most $8\delta$ here, so only the left test passes. With a bit on and
+both factors equal to one the displacement would instead be $1/8$
+and the right test would pass.
+
+\subsection{Recording near-ties and updating the bits}
+
+Let $G_t(x)$ be the number of consumed labels through $x$ minus the
+number of requests through $x$ after the assignment. On an edge
+crossed at time $t$ the higher of $G_{t-1}(x)$ and $G_t(x)$ is denoted
+by $k$. For an interior assignment of cost $c_{\rm step}$ mark the
+$\ceil{c_{\rm step}/4}$ crossed edges nearest the chosen server.
+For each marked edge record a hit if
+\begin{equation}\label{eq:hit}
+      \abs{s(x)-b(x,d(x))-(k-1/2)}\le 1/64
+\end{equation}
+and no hit has previously been recorded at $(x,j)$. Retain this
+restriction across bit changes. Exterior and zero-cost assignments
+record no hits. Route a hit using the central width $d=d(x)$.
+\begin{itemize}
+\item If $b(x,d)\le0$, choose the dyadic $a$ with $a\le d<2a$.
+If it exceeds $B$, leave the hit unassigned. Otherwise send the hit
+to its window for $a$. When $\psi_a(x)=1$ give one vote to turn
+the bit on. When $\psi_a(x)<1$ record the hit without a vote.
+\item If $b(x,d)>0$, send the hit to a maximizing window
+in~\eqref{eq:field}, choosing the largest $a$ in a tie. Give one
+vote to turn its bit off.
+\end{itemize}
+Every vote opposes the current bit. In the first case both factors
+are one at a vote, so an active bit would give $b=1/8$. In the
+second case the maximizing product is positive.
+
+Add the votes only after processing all marks of this assignment.
+If a counter reaches or exceeds $W$, toggle its bit and reset the
+counter to zero, discarding any excess. A single assignment adds
+at most $W$ votes to a counter, one per edge of its window.
+Writing $N_0$ for the total number of hits, including those without
+votes, gives
+\begin{equation}\label{eq:toggle}
+             \sum_{\text{counters}} W\,\#\{\text{toggles}\}\le N_0 .
+\end{equation}
+This completes the online rule. In particular $U_0$ is used only to
+analyze the recorded hits.
+
+\section{Charging the matching cost to hits}\label{sec:cost}
+
+For an interior crossing of $x$ the cumulative unused count before
+the assignment is $u$ throughout the gap. With $F$ already including
+the request, the higher level is $k=F(x)-u+1$. A left choice moves
+$G(x)$ up by one, a right choice down by one. Write $e=1$ and $-1$,
+respectively, for these directions. Call an interior step \emph{long}
+when its cost exceeds half the gap length.
+
+At a fixed edge, the free gaps of successive interior crossings are
+nested and their scales are nondecreasing, since free sites only
+disappear. After an exterior crossing of that edge all remaining free
+sites lie on one side of it. Any subsequent crossings there are
+exterior and in the same direction.
+
+\subsection{Direction and range}
+
+At each interior crossing consider the reference value
+\[
+                      c(x)=m_0(x)-b(x,d_0(x)).
+\]
+It uses the same bits as the decision but the marker statistics of
+Section~\ref{sec:mean}. We first prove
+\begin{equation}\label{eq:direction}
+ e\bigl[c(x)-(k-1/2)\bigr]\ \ge\
  \begin{cases}
-   -\theta,&F_t(x)\ge\ell,\\
-   1-\theta,&F_t(x)<\ell.
+  1/512 & \text{on long steps},\\
+  -1/128-16\delta v(x) & \text{on all interior steps}.
  \end{cases}
-\]
-At each level choose the shortest suffix minimizing the integral
-of $c_\ell$, allowing the empty suffix. These suffixes are nested
-as the level increases. Otherwise the extra part of a longer,
-higher-level suffix would have strictly negative incremental cost
-at the higher level, since a zero increment would permit a shorter
-minimizer. As $c_\ell$ is nondecreasing in $\ell$, this part would
-also improve the lower-level choice.
+\end{equation}
 
-Taking $Y(x)$ to be the number of chosen suffixes containing $x$
-now gives a feasible profile $F_t-Y$. Summing the increments
-from $Y=0$ shows that it attains the sum of the individual minima
-plus the base cost. Any global minimizer must therefore minimize at
-each level. Since suffixes are totally ordered by inclusion, the
-shortest minimizing suffix at each level is contained in every
-minimizing choice there. This gives precisely the least minimizing
-$Y_t^\theta$, including in the presence of ties.
-
-\subsection{Decisions and costs}
-
-\begin{proof}[Proof of Proposition~\ref{prop:fixed}]
-We show inductively that processing a block uses only its own
-servers and leaves its leftmost server free for sign $+1$ and its
-rightmost server free for sign $-1$. A singleton satisfies both
-descriptions. Just before the request at a nonsingleton block, the
-induction hypothesis for the children leaves exactly the two outer
-endpoints $a,b$ free inside the block. Thus $1\le u\le n-t$.
-
-Include the new request in $F_t$. Immediately to the left of $a$,
-where that interval exists, the balance is $u-1$. Indeed, all
-earlier requests outside the block were served internally in completed
-blocks to its left. There are $u-1$ free servers there. Farther left
-the balance is at most $u-1$, since each elementary gap contains at
-most one request and the gap just before $a$ has no request yet.
-Inside each elementary gap of the block, the balance is $u$ up to
-its request and $u-1$ thereafter. From $b$ onward the balance is
-at least $u$, since the region to its right is still unprocessed.
-
-At level $u$, maximize the suffix gain, the integral of $-c_u$.
-Its density is negative left of $a$ and positive right of $b$.
-Within a gap it is first positive and then negative. A maximizing
-suffix thus starts at a server in $[a,b]$, with start $b$ allowing
-an empty suffix if $b$ is the last server. The contribution to the
-right of $b$ is common to these choices. A whole gap of sign $\tau$
-contributes
+For the current gap put $g^\pm=s^\pm-b(x,d^\pm)$ and
+$g=s-b(x,d)$. For ordered families the change in width is at most
+the change in mean in absolute value. Since $b$ is $1/2$-Lipschitz
+in width, subtracting it preserves the order of the means. Hence
 \[
-             \theta(5+\tau)-(1-\theta)(5-\tau)=10\theta-5+\tau .
+ g^+\le c,g\le g^-,\qquad
+ g^--g^+\le\tfrac32(s^--s^+)\le12\delta v(x).
 \]
-At $\theta=1/4$ all such gains are negative. The best start is $b$,
-so the right test fails.
+Also, for $x\le x'$ in the gap,
+$Z^\pm(x)\le Z^\pm(x')+1/(4P)$. Indeed, by~\eqref{eq:space} the
+increase of the shifted unused count pays for the change of $b$
+due to width. The remaining spatial change is at most $1/(4P)$.
 
-At $\theta=1/2$ the gains are the signs themselves. In spatial order
-the signs of the gaps of any nonsingleton block sum to $\sigma$ and
-all proper prefix sums are nonnegative. For $w=2$ this is immediate.
-For $w\ge4$, concatenate the left list of sum $+1$, the central sign
-$\sigma$, and the right list of sum $-1$. The prefix property follows
-by induction since $1+\sigma\ge0$.
+A long left choice requires the left test to pass. On every crossed
+$x\le r-1$ we then have $Z^+(x)\le u-1/2-\sigma+1/(4P)$, giving
+$g^+(x)\ge k-1/2+\sigma-1/(4P)$. A left choice without a passing
+left test requires the right test to fail. Using $Z^-(r)$ instead
+gives $g^-(x)> k-1/2-\sigma-1/(4P)$. For a right choice use
+$x\ge r$. A passing right test gives
+$g^-(x)\le k-1/2-\sigma+1/(4P)$, and a failing left test gives
+$g^+(x)< k-1/2+\sigma+1/(4P)$. These estimates imply
+\eqref{eq:direction}, also with $g$ in place of $c$.
 
-If $\sigma=-1$, every nonempty suffix of the list has negative sum.
-The best start is $b$, so the left test passes and the rule takes
-$a$. If $\sigma=+1$, the entire list has positive sum, whereas every
-nonempty suffix confined to the right child has negative sum. Hence
-a maximizing suffix includes the central gap. The left test fails,
-and the nearer endpoint is $b$. This also covers $w=2$, when the
-child lists are empty. The asserted free endpoint follows in both
-cases.
+All crossed levels satisfy $L(x)<k\le U(x)$. In fact an up step
+requires $g^-(x)\ge k-1/2-\sigma-1/(4P)$, whereas
+$g^-(x)\le U(x)+1/8$. Thus $U(x)\ge k$ by integrality. A down
+step similarly requires $L(x)\le k-1$. For an exterior assignment
+to the left, the pre-assignment unused count on every crossed edge
+is $m+1$ and every fit is at least $F-m=k$. For an exterior
+assignment to the right that count is zero and every fit is at most
+$F=k-1$. Starting at zero, $G$ therefore stays in $[L,U]$. By the
+one-direction property the total exterior cost is at most
+$\sum_xv(x)\le66\OPT$.
 
-The last request costs zero. Each of the $n/2^i$ blocks of size
-$2^i$ contributes $5(2^i-1)-1$. The sorted matching pairs zero to
-zero and every gap request to its right server. The gap signs $\tau_i$
-sum to one, giving
-\begin{align*}
-       \ALG_n&=\sum_{i=1}^h\frac{n}{2^i}\big[5(2^i-1)-1\big]
-              =5nh-6(n-1),\\
-       \OPT_n&=\sum_{i=1}^{n-1}(5-\tau_i)=5(n-1)-1. \qedhere
-\end{align*}
+\subsection{Variation of the reference value}
+
+Let $V_x$ be the total variation of $c(x)$ sampled at successive
+interior crossings of $x$, zero for fewer than two observations.
+Then
+\begin{equation}\label{eq:V}
+                    \sum_x V_x\le2^{23}Q\OPT+N_0 .
+\end{equation}
+First vary $m_0,d_0$ with the field fixed. This costs at most the sum
+of their variations in~\eqref{eq:shifts}. To compare fields at a
+fixed argument, change the bits and epochs separately. At each edge
+the intervals between consecutive samples use disjoint updates. Thus
+a toggle can cost at most one on each of its $W$ edges, for a total
+of at most $N_0$ by~\eqref{eq:toggle}. For a given $a$, changing to a
+different epoch costs at most one per transition, at most $Qa$ in
+all. Only $a\le2(1+v(x))$ can matter by the tent support and the
+bound on $d_0$. On a touched edge $v(x)\ge1$, so summing the powers
+of two costs at most $8Qv(x)$. Untouched edges need no charge.
+Now apply~\eqref{eq:range} and $B\le Q$.
+
+\subsection{First marks at a level}
+
+Let $F_1$ count distinct triples $(x,j,k)$ with a marked crossing.
+We claim
+\begin{equation}\label{eq:first}
+            F_1\le2^9 Q\OPT+N_0+2048\sum_x V_x .
+\end{equation}
+Use the first mark of each triple. At edge $x$ call that mark far if
+\[
+              \abs{c-(k-1/2)}>1/80+16\delta v(x).
+\]
+By~\eqref{eq:direction} a far mark points toward $c$ from $k-1/2$.
+At the next opposite interior crossing of level $k$, if any, the
+reference must have moved at least as far back as the distance
+$1/128+16\delta v(x)$ on that side. Interpolate its sampled values
+linearly. The traversed band between the two distances has length
+$1/80-1/128>1/256$. For a fixed direction these bands for different
+$k$ have disjoint interiors. For a fixed $k$ and direction the
+charged time stretches have disjoint interiors because crossings of
+a level alternate. Counting both directions costs at most $512V_x$
+far marks. Without a later opposite crossing we have at most one
+last mark per level, hence at most $v(x)$.
+
+If $v(x)\le B$, every remaining first mark satisfies the numerical
+test~\eqref{eq:hit}, since $1/80+28\delta v(x)<1/64$.
+At a given scale the first of them supplies a hit or there is already
+a hit there. The other first marks have distinct integer levels,
+so consecutive such reference values differ by at least $1/2$.
+This costs at most twice the within-scale variation in addition to
+one hit. If $v(x)>B$, the span of the reference values at one scale
+allows at most $2+32\delta v(x)$ distinct near levels plus the
+within-scale variation. Summed over the $H$ scales, the constant
+and width terms cost at most $3Qv(x)$, since $H=BQ$. The within-scale
+variations sum to at most $V_x$. Using $4Q\sum_xv(x)\le2^9Q\OPT$
+proves~\eqref{eq:first}.
+
+\subsection{Repeated marks in a single scale}
+
+Suppose a left assignment in a gap of length $g_1$ marks $x$.
+The distance from its server to the left end of this edge is less
+than $g_1/4$. In another crossing gap of the same scale,
+say $[\ell_2,h_2]$ of length $g_2$, we have
+\[
+              x-\ell_2 < g_1/4+(g_2-g_1)_+ < g_2/2 .
+\]
+The first inequality uses nesting and the second uses
+$8/9\le g_2/g_1\le9/8$. A right assignment crossing $x$ starts at
+or to the left of $x$ and must therefore be long. Reflection gives
+the other case. Thus any crossing opposite to a mark in the same
+scale is long, in either time order.
+
+Write $A_{\rm long}$ for total long cost. Between successive long
+marks in a triple, excluding the first and including the second,
+there is a crossing at level $k$ opposite to the first. It is long,
+so~\eqref{eq:direction} forces $c$ to traverse the band of radius
+$1/512$ about $k-1/2$. The bands for different levels are disjoint.
+At one level the time stretches have disjoint interiors, also across
+scales by monotonicity. Each long step marks at least a quarter of
+its cost, giving
+\[
+                 A_{\rm long}\le4\left(F_1+512\sum_x V_x\right).
+\]
+Likewise between successive marks of any kind in a triple there is
+a long crossing opposite to the first. The half-open stretches
+for the triple are disjoint and each unit crossing belongs to a
+unique triple. Hence the total number of marks is at most
+$F_1+A_{\rm long}$. With~\eqref{eq:V} and~\eqref{eq:first} this gives
+\begin{equation}\label{eq:cost}
+           A\le66\OPT+4(F_1+A_{\rm long})\le2^{40}Q\OPT+2^{18}N_0 .
+\end{equation}
+Indeed the multiplier of $\sum_x V_x$ before substitution is at
+most $20\cdot2048+16\cdot512$. Counting marks in this way includes
+the cost of the nearer-site rule when the two tests agree.
+
+\section{Observing a window later}\label{sec:observe}
+
+We now bound $N_0$ independently of~\eqref{eq:V} and~\eqref{eq:cost}.
+We may set aside some hits in the analysis. Every hit retains its
+actual effect on the algorithm, including any vote it cast.
+
+On edges with $v(x)>B$ there are at most $H$ hits per edge, at most
+$66Q\OPT$ in total by~\eqref{eq:range}. For all remaining hits,
+$1\le v(x)\le B$ and $d\le1+v(x)/4<2B$, so each is routed to a
+window. A hit routed to $a$ satisfies
+\begin{equation}\label{eq:routed}
+                 a/2\le d\le4a,\qquad a\le4v(x).
+\end{equation}
+Indeed a positive maximizing product requires the tent to be
+positive, and the other routing rule chooses $a\le d<2a$.
+
+\subsection{Observation times}
+
+Fix $a$ and one of its epochs, with parameters $R,W,U_0$. An
+assignment segment joins a request to its chosen server. Observe
+a window at the first assignment whose segment has length at least
+$U_0$ and contains the whole window, using the fits just after the
+request is counted. This can be an exterior assignment. Some
+windows, in particular an incompletely filled last window, may
+never be observed.
+
+Every hit routed to that window in this epoch precedes its
+observation. Indeed the segment has length at least $U_0>R$ and
+no free site strictly inside it before assignment. A later interior
+gap crossing any edge of the segment must span the segment and
+therefore has length greater than $R$. The observing assignment
+itself cannot be an interior step of the epoch either.
+
+An observed window is \emph{regular} if the oscillation of $Y^*$
+across its edges at observation is at most $1/1000$. By
+\eqref{eq:space} this also bounds the oscillation of $d$. Since
+$F$ is integer valued, the values of $s=F-Y^*$ then agree to within
+$1/1000$ modulo one. We measure distance modulo one by
+$\min_{j\in\Z}\abs{z-z'-j}$.
+
+\subsection{Exceptional edges}
+
+For this fixed $a$ and epoch we bound three sets of edges. Distances
+to edges are measured at their midpoints.
+
+\paragraph{Endpoints of large segments.}
+At most $8A/P$ edges are within distance $W$ of an endpoint of
+any assignment segment of length at least $U_0$. There are at most
+$A/(PW)$ such segments and the two endpoint neighborhoods of each
+contain at most $8W$ edges. If such a segment crosses an edge of a
+window without containing the whole window, an endpoint lies in the
+window, so all its edges belong to this exceptional set.
+
+\paragraph{Window boundaries.}
+The strips with $\psi<1$ in observed windows contain at most $4A/P$
+edges. Indeed each such window has at most $4W/P$ strip edges, and
+the windows are disjoint with total length at most $A$.
+
+\paragraph{Irregular windows.}
+Their total length is at most $10^4 A/\sqrt P$. To see this, group
+windows according to the assignment that observes them. On the
+observing segment the actual cumulative unused count $u'$ after
+assignment is constant. For that group consider first the windows
+where some value of $Y^*$ lies in
+$[u'-\sqrt P,u'+\sqrt P]$. Monotonicity orders the ranges of $Y^*$
+on the disjoint windows. Among the ranges contained in this band,
+at most $2000\sqrt P$ have length greater than $1/1000$. At most
+two further ranges meet the band and extend beyond its endpoints.
+These windows cost at most $(2000\sqrt P+2)W$ per observing segment,
+whose length is at least $PW$.
+
+On a window with no value in the band, even if the values jump over
+it, every edge satisfies
+\[
+       \sqrt P<\abs{Y^*(x)-u'}=\abs{G(x)-s(x)}
+                    \le\abs{G(x)}+v(x).
+\]
+The absolute signed count at any time is bounded by the total
+number of crossings of the edge on the entire input. Although
+observation times differ, these windows are disjoint for the fixed
+$a$ and epoch. Summing costs at most $(A+66\OPT)/\sqrt P$ edges by
+\eqref{eq:range}. Since $\OPT\le A$, the asserted bound follows.
+
+\paragraph{Total exclusions.}
+Exclude all hits at any edge in the first set for \emph{any} pair
+of $a$ and epoch. This will allow a later hit to be tested against
+an earlier window. Also exclude hits routed to the boundary strips
+or irregular observed windows just counted. There are
+$\sum_a Qa<2H$ pairs and at most $H$ hits per edge. By the union
+bound the total number excluded in this subsection is at most
+\begin{equation}\label{eq:exception}
+                          2^{16}H^2 A/\sqrt P .
+\end{equation}
+
+\section{Disjoint time comparisons at each edge}\label{sec:time}
+
+Two windows can be visited in one order and observed in the reverse
+order. Charging the change of the fit from every visit to its
+observation could then count the same movement many times.
+We separate scales and select disjoint intervals at each edge.
+The key point is that intervening hits in a much larger gap can be
+bounded even if the earlier observation comes very late.
+
+\subsection{Separating the epochs}
+
+For fixed $a$ number the epochs from zero and group them by residue
+modulo $J_a$, where
+\[
+ D=\ceil{\log_{9/8}(16P^3)},\qquad J_a=1+\ceil{Da/B}.
+\]
+A class specifies both $a$ and a residue. Their total number is at
+most $2(1+\log_2 B)+2D$, using $\sum_a a<2B$. Thus the number of
+classes is $O(\log H)$. Measuring the separation in units of the
+epoch length $B/a$ avoids another factor of $\log H$.
+
+Any gap in a later epoch of the same class has length greater than
+$4U_0$ of the earlier epoch. Indeed, from the first scale beyond
+the earlier epoch to the first scale of the next in the class
+there are $(J_a-1)B/a\ge D$ scale increments. The earlier $R$ is
+at most twice the unrounded upper endpoint and $U_0=P^3R$.
+
+\subsection{Selecting intervals and skipping hits}
+
+Fix a class and an edge $x$ with $v(x)\le B$. Consider only the hits
+there routed to this class that survived Section~\ref{sec:observe}.
+Their epochs are nondecreasing. Starting at the first remaining hit,
+take its epoch and proceed as follows.
+\begin{enumerate}
+\item If its window has observation time $T$, keep the remaining
+hits of this epoch for comparison with $T$. Otherwise discard the
+remaining hits of this epoch, at most $B/a$, and put $T=N$.
+\item In either case skip all hits of later epochs in this class
+through time $T$. Resume at the first hit strictly after $T$, if
+there is one.
+\end{enumerate}
+Each selected interval starts at the hit used in step 1 and ends at
+$T$. An epoch partly skipped earlier contributes only its remaining
+hits when taken. Every hit of an observed epoch precedes its own
+observation, so the same epoch is never taken twice. The intervals
+are disjoint and there are at most $H$ at this edge in this class.
+
+\begin{lemma}\label{lem:skip}
+On a selected interval $I$ the number of skipped hits is at most
+\begin{equation}\label{eq:skip}
+                         2+2\TV_I m_0(x).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put aside a possible hit at $T$. From the first skipped hit until
+just before $T$, every crossing of $x$ costs less than $U_0$ of the
+selected epoch. A segment of length at least $U_0$ crossing $x$ would
+have to contain its window, since $x$ escaped every endpoint
+exclusion. That would give an earlier observation, or an observation
+of a window declared unobserved.
+
+All interior crossing gaps from the first skipped hit onward have
+length greater than $4U_0$, by the separation and nesting. Two
+opposite interior crossings before $T$ are impossible. For example,
+if an up crossing uses the left endpoint $\ell$ of the earlier gap
+$[\ell,h]$, it costs at least $x+1-\ell$. A subsequent down crossing
+costs at least $h-x$, as the right endpoint cannot move left.
+The sum exceeds the earlier gap length. The reverse order gives the
+same conclusion, contradicting the two costs below $U_0$. An exterior
+crossing would preclude further interior hits.
+
+Thus the skipped hits before $T$ occur at strictly different integer
+levels in one direction. At each of them,
+\[
+ \abs{m_0(x)-(k-1/2)}\le 8\delta v(x)+1/8+1/64<1/4
+\]
+by~\eqref{eq:shifts}, \eqref{eq:hit} and $v(x)\le B$. Consecutive
+such values of $m_0$ differ by more than $1/2$. Allowing one initial
+hit and the possible hit at $T$ proves~\eqref{eq:skip}.
 \end{proof}
 
-The ratio is asymptotic to $h=\log_2 n$, matching the order of
-\eqref{eq:bound} for $m=1$. This example concerns the fixed pair alone.
-Sending each gap request to its right neighbor is optimal on this family.
+\subsection{The charge for unsuccessful comparisons}
 
-\section*{Scope of the finite checks}
+At $x$, the constant terms in~\eqref{eq:skip} sum over all classes
+to at most $16Qv(x)$. Each selected epoch belongs to one class and
+there are $Qa$ epochs for $a$, with $\sum_{a\le4v(x)}a\le8v(x)$
+by dyadic summation and~\eqref{eq:routed}. For each class the
+variation terms summed over all edges cost at most $2^{23}B \OPT$ by
+disjointness and~\eqref{eq:shifts}. At most one terminal unobserved
+epoch occurs per edge in a class. It costs at most $B/a$ hits per
+touched edge, hence at most $66B \OPT$ per class.
 
-On rational inputs, \texttt{verify.py} compares both prefix tests with the
-suffix calculation on the full grid. It checks the minimum slack
-in~\eqref{eq:potential}, visits, variation, runs, marked lengths
-and~\eqref{eq:bound}. The default tests cover the four-point grid through
-$n=4$ and the decisions and costs in Proposition~\ref{prop:fixed} through $n=64$.
+For a selected interval $I$ with an observation, put
+$E_I(x)=\sum_k(\osc_I p_k(x))^2$. If $E_I(x)\ge2^{-40}/a$,
+discard its kept hits. There are at most $B/a\le2^{40}B E_I(x)$
+of them. Lemma~\ref{lem:osc} applies separately to each class.
+This is the reason for using epochs of length $B/a$. The width
+factor in~\eqref{eq:time} lowers the tolerable oscillation by a
+factor of $a$, and the shorter epoch lowers the cost of discarding
+its hits by exactly the same factor.
 
-\section*{Formalization}
+For all hits still kept, apply~\eqref{eq:time} starting at the hit
+and using $d_{\rm hit}\le4a$. Since
+$12\cdot2^{-20}+3\cdot2^{-40}/a<1/1000$, we have
+\begin{equation}\label{eq:good}
+ \abs{s_{\rm hit}(x)-s_T(x)}<1/1000,\qquad
+ \abs{d_{\rm hit}(x)-d_T(x)}<1/1000 .
+\end{equation}
+Call these hits good. Let $N_{\rm bad}$ count every other hit,
+including unassigned, excluded, discarded and skipped hits.
 
-Lean~4 proves all five numbered results using exact real arithmetic and
-comparisons. For fixed servers, equal request prefixes yield identical
-label sequences. Executable code, including \texttt{verify.py}, and
-bit complexity lie outside the formalization.
+For explicit constants, $(9/8)^6>2$ gives
+$D\le6(364+48\lambda)+1$. Hence $\sum_a J_a\le2^{12}\lambda$
+for $\lambda\ge4$. The large-oscillation charge is at most
+$2^{40}B\cdot2^8\lambda \OPT\cdot2^{12}\lambda
+=2^{60}B\lambda^2 \OPT$. The other charges apart from
+\eqref{eq:exception} are bounded by
+\[
+ (66+16\cdot66)Q\OPT+2^{12}\lambda(2^{23}+66)B \OPT.
+\]
+Using $B\lambda^2\le Q$ we conclude that
+\begin{equation}\label{eq:bad}
+             N_{\rm bad}\le 2^{61}Q\OPT+2^{16}H^2 A/\sqrt P .
+\end{equation}
+
+\section{Counting good hits}\label{sec:good}
+
+Fix a counter receiving at least one good hit. All its good hits
+lie on the plateau $\psi=1$ of the same regular window and have
+the same observation time $T$, even though the time intervals
+were selected separately at their edges.
+
+\begin{lemma}\label{lem:vote}
+Every good hit at this counter casts a vote, and all such votes
+point in the same direction.
+\end{lemma}
+\begin{proof}
+The plateau condition ensures a vote in both routing cases.
+By~\eqref{eq:good} at two hits and regularity at $T$, their $d$
+values differ by less than $3/1000$ and their $s$ values differ by
+less than $3/1000$ modulo one. By~\eqref{eq:hit} their $b$ values
+differ modulo one by at most $3/1000+2/64<1/20$. Since $b$ lies
+in an interval of length $1/4$, this is also the ordinary distance.
+
+A good vote to turn the bit on has $t_a(d)=1$ and $b\le0$.
+At a good vote to turn it off, the same tent would be at least
+$1-6/1000$ by its slope bound. The bit would be on and $\psi=1$,
+so~\eqref{eq:field} would give $b\ge-1/8+(1-6/1000)/4>1/10$.
+This contradicts the preceding distance bound.
+\end{proof}
+
+\paragraph{Batches of votes.}
+The votes from a reset until the next toggle form a batch, with
+the initial zero count treated as a reset. Every finished batch
+has between $W$ and $2W$ votes because the last assignment adds at
+most $W$. The last unfinished batch has fewer than $W$. Between
+successive batches containing good votes there is a finished batch
+of at least $W$ bad votes. Indeed the bit toggles, every vote opposes
+its bit, and the good direction is fixed by Lemma~\ref{lem:vote}.
+Consequently the good count is at most $2W$ plus twice the number of
+bad votes at this counter. This argument uses the actual batches,
+including the votes set aside in Sections~\ref{sec:observe}
+and~\ref{sec:time}.
+
+\paragraph{Paying for the first batch.}
+At a good hit, \eqref{eq:hit} puts $s$ at distance at least
+$1/2-1/8-1/64$ from every integer. By~\eqref{eq:good} and regularity,
+$s_T(y)$ is nonintegral on every edge $y$ of the window. Thus
+$v(y)\ge1$ throughout. Also $d_T(y)\ge a/2-2/1000$ by
+\eqref{eq:routed}, \eqref{eq:good} and~\eqref{eq:space}. Since
+$d_T(y)\le1+v(y)/4$, it follows that $v(y)\ge a/8$ everywhere,
+using $v(y)\ge1$ for $a\le8$.
+
+For a fixed $a$ and epoch the windows are disjoint. Thus an edge $y$
+is charged at most $\sum_{a\le8v(y)} Qa\le16Qv(y)$ times in the sum
+of the widths $W$ over counters with good hits. Each bad hit casts at
+most one vote. Adding back the bad hits and using~\eqref{eq:range}
+gives
+\begin{equation}\label{eq:hits}
+       N_0\le 3N_{\rm bad}+32Q\sum_yv(y)
+               \le 3N_{\rm bad}+2^{12}Q\OPT .
+\end{equation}
+
+\section{Proof of the grid bound}\label{sec:close}
+
+Substituting~\eqref{eq:bad} and~\eqref{eq:hits} into~\eqref{eq:cost}
+gives
+\[
+ A\le \bigl[2^{40}+2^{18}(3\cdot2^{61}+2^{12})\bigr]Q\OPT
+                  +3\cdot2^{34}\frac{H^2}{\sqrt P}A .
+\]
+Since $\sqrt P=2^{60}H^8$, the coefficient of $A$ on the right is
+less than $1/2$. Twice the coefficient of $Q\OPT$ is below $2^{84}$.
+This proves~\eqref{eq:grid} on full inputs, and the extension in
+Section~\ref{sec:grid} proves Theorem~\ref{thm:grid} on every prefix.
+
+The dependence of these estimates matters. Bit changes contribute
+to the variation in~\eqref{eq:V}, which is used to pay for the
+matching. The skipped hits in~\eqref{eq:skip} use only the variation
+of the price markers. The only charge back to $A$ in the hit count
+comes from the geometric exceptions in~\eqref{eq:exception},
+with the small coefficient absorbed above.
+
+\section{Arbitrary real coordinates}\label{sec:real}
+
+We now prove Theorem~\ref{thm:real}. Set $M=2n^2$ and choose the
+least power of four $H\ge16$ with $(9/8)^H>M$. Then
+\[
+ H=O(\log(2n)),\qquad Q\le2\sqrt H\log_2 H
+     =O\bigl(\sqrt{\log(2n)}\,(1+\log\log(4n))\bigr).
+\]
+Write $f=2^{84}Q$ for the grid ratio. A scale based on the diameter
+of the input could be much too coarse for a cheap prefix. We instead
+use the prefix optimum to set the grid spacing. When that spacing
+changes, the new grid policy can have an entirely different set of
+unused labels. We couple this set to the actual unused labels so that
+earlier assignments stay fixed.
+
+\subsection{Budgets and virtual assignments}
+
+At time $t$ compute $b_t=\OPT_t$ on the original labels, for example
+by enumerating subsets of $t$ labels and matching in sorted order.
+The values are nondecreasing by restriction. While $b_t=0$ serve
+exactly, with fixed label ties. A zero-cost injection ensures that
+a coincident free label exists. Start the first positive phase with
+budget $b=b_t$ at the first positive value. Whenever $b_t>b$, start
+a new phase before serving that request, replacing the budget by
+$\max\{2b,b_t\}$. Each new budget is at most twice the current
+optimum and at least twice the previous budget. Through any prefix
+the sum of the budgets is at most $4\OPT_t$.
+
+For fixed $b>0$, split the sorted original servers at gaps strictly
+larger than $2b$. Enlarge the span of each resulting group by $b$
+on both ends. These intervals are disjoint, and the interval of a
+group of $k$ labels has length at most $2kb$. On any prefix of
+optimum at most $b$, every matched distance in an optimum is at
+most $b$. Thus each request belongs to one enlarged interval and
+is served there by that optimum.
+
+Use the left endpoint of each interval as origin and round down
+both servers and requests in units of $\Delta=b/n$. The resulting
+integer coordinates lie in $[0,2n^2]$. Run the rule of
+Section~\ref{sec:rule} independently in each group on its original
+labels with the common parameters for $M$. The optimal injection
+above witnesses that there are enough labels in every group.
+Rounding changes any matched distance by at most $2\Delta$ in real
+units. Thus the sum of group optima in rounded coordinates, rescaled
+by $\Delta$, is at most $b+2n\Delta=3b$. Theorem~\ref{thm:grid}
+applies separately to the prefix in each group. In true coordinates
+the total cost of this virtual policy from the beginning of the
+input through the prefix is at most
+\[
+                         K(b)=(3f+2)b .
+\]
+
+\subsection{Changing grids without changing earlier assignments}
+
+At each phase start replay all preceding requests privately with
+the new budget on the original labels. Maintain the real unused
+pool and the virtual unused pool. Pair the two pools in sorted
+order of true coordinates, with fixed label ties. Let $\Phi$ be
+the sum of the distances in this pairing, the minimum matching
+distance of the pools.
+
+When the virtual policy assigns $r$ to label $v$, take its real
+partner $u$. Removing the pair leaves a feasible pairing of the
+remaining pools. Reoptimizing can only decrease its cost, so
+\[
+ \abs{r-s_u}+\Phi_{\rm after}-\Phi_{\rm before}
+       \le\abs{r-s_u}-\abs{s_u-s_v}\le\abs{r-s_v}.
+\]
+This instruction uses only currently free real labels. Replaying
+a prefix never changes a real assignment.
+
+At a budget replacement, the triangle inequality bounds the
+increase in $\Phi$ by the distance between the old and new virtual
+unused pools. This equals the distance between their used pools.
+Indeed the sorted matching distance of equal-sized multisets on
+the line is the integral of the absolute difference of their
+cumulative counts, by the same crossing argument as on the grid.
+Subtracting each used count from the common original count just
+reverses the sign of the difference. Pairing the two sets of used
+labels through their common requests bounds this distance by
+$K(b_{\rm old})+K(b_{\rm new})$. At the first positive phase the
+previous exact assignments have zero cost, so the same argument
+applies with the old term zero.
+
+The virtual costs of new requests sum to at most $\sum_b K(b)$.
+Each phase occurs in at most two replacement charges. Since
+$\Phi$ starts at zero and stays nonnegative, summation yields
+\[
+            \ALG_t\le3\sum_b K(b)\le12(3f+2)\OPT_t .
+\]
+This also holds when all prefix optima vanish. Every decision,
+including the choice of a budget, depends only on the servers and
+the prefix seen so far. This proves the theorem for any adaptive
+sequence and stopping time.
+
+\paragraph{Computation.}
+The grid rule can enumerate $\binom{M+m}{m}$ nondecreasing profiles
+$Y$ at a prefix with $m$ unused labels. It can integrate the cubic
+weights exactly from the breakpoints of the affine costs.
+In particular on the $2n^2$-edge grid this direct procedure can
+enumerate exponentially many profiles. Logarithmic scales can be
+found by comparing integer powers, and grid rounding uses exact
+real comparisons. We assume no bound on the bit cost of the real
+coordinates.
+
+\section{The lower-bound exponent}\label{sec:lower}
+
+For comparison we give a discrete form of the argument of Peserico
+and Scquizzato~\cite{PS}, using padding as in~\cite{rand}.
+This argument is independent of the upper bound.
+
+\begin{proposition}\label{prop:lower}
+For every $n\ge1$, each deterministic policy has an input of length
+$n$ on which its ratio is at least $\sqrt{\floor{\log_2(n+1)}}/18$.
+\end{proposition}
+\begin{proof}
+Let $k=\floor{\log_2(n+1)}$ and $D=2^k$. Put one label at every
+integer from $1$ to $D-1$. Put all surplus labels at $(D+2)D$ and
+request them at that point last. In round $j=1,\ldots,k$, partition
+$[0,D)$ into intervals of length $\ell=2^j$. In each interval issue
+a request at an independently uniform half-integer, traversing the
+intervals from left to right. There are $\sum_{j=1}^kD/2^j=D-1$
+requests before the padding.
+
+It suffices to lower bound algorithms on the $D-1$ interior labels.
+Simulate the padded policy until it proposes to use a surplus label
+during the rounds. From that request on, use arbitrary remaining
+interior labels. On a path with such a proposal the padded policy
+pays more than $D^2$ at that step, whereas the simulator pays at
+most $D^2$ over all rounds. Otherwise their costs through the rounds
+agree. The padding does not change the sorted optimum.
+
+At the start of a round there are $2D/\ell-1$ unused interior labels.
+Grant both endpoints of each interval as additional choices and let
+all choices remain available throughout that round. Outside choices
+cannot improve on the nearer endpoint. The unused labels and endpoints
+split the intervals into at most $3D/\ell$ pieces in total. For a
+piece of integer length $d$, the sum of the distances from its $d$
+half-integers to the nearer end is at least $d^2/4$, by summing from
+the two ends. Conditional on earlier rounds, the expected cost is
+therefore at least
+\[
+              \sum_{\rm pieces}\frac{d^2}{4\ell}
+                       \ge\frac{D^2}{4\ell(3D/\ell)}=\frac D{12}.
+\]
+
+At a fixed cut in $[0,D)$, at most one request per round contributes
+a random indicator to the cumulative count. The variance of the count is
+at most $k/4$ by independence. If $p$ half-integers lie through the
+cut, the expected request count there is
+$p\sum_{j=1}^k2^{-j}=p(1-1/D)$. The number of interior servers through
+the cut is $p$ or $p-1$, so the mean discrepancy has magnitude at
+most one. The expected absolute imbalance is at most $1+\sqrt{k}/2$.
+Integrating over cuts gives $\E\OPT_n\le D(1+\sqrt{k}/2)$.
+Since $\E\ALG_n\ge kD/12$, some input has ratio at least
+$k/[12(1+\sqrt{k}/2)]\ge\sqrt{k}/18$.
+\end{proof}
+
+Theorem~\ref{thm:real} and Proposition~\ref{prop:lower} determine
+the exponent. The two logarithmic factors in the charge $B(\log_2 H)^2$ come
+from summing the price meshes and separating the epochs. Balancing
+this charge against $H/B$ leaves the factor of order $\log\log n$
+in the upper bound.
+
+\clearpage
+\section*{Scope of the companion verification script}
+
+The script \texttt{verify.py} checks finite instances and algebraic and
+transition invariants using exact arithmetic. The small physical grids
+cannot fill the theoretical counters of threshold $W=P^2R$. The full
+counter and charging bounds in Sections~\ref{sec:observe}--\ref{sec:close}
+are analytic. The script does not certify the competitive ratio.
+
+\paragraph{Grid decisions.}
+The $1{,}837$ inputs include all server multisets and equal-length
+request strings on four sites through three labels. On $385$ distinct
+states the script compares binary-level fits with direct enumeration at
+interior breakpoints and between them. The runs check variation,
+crossing directions and marking bounds on traces with $15$ long steps,
+$871$ marks and $10$ hits. Prescribing bits and setting the spatial
+factor to one in $78$ additional runs changes $20$ paths. These tests
+do not establish reachability of those states.
+
+\paragraph{Counters and observation times.}
+The tests cover $6{,}561$ four-time threshold paths, $9{,}780$ histories
+of six counter updates at thresholds one through four, and $44$ scale
+and width choices. The batch tests assume the common good direction
+proved in Lemma~\ref{lem:vote}. Separate checks cover interval selection
+on $10{,}234$ abstract schedules and crossing geometry on $29{,}900$
+ordered nested gap pairs.
+
+\paragraph{Real coordinates.}
+On $648$ rational three-label inputs a virtual nearest-site rule tests
+budget changes, replay and pool pairing independently of the grid
+bound. Sections~\ref{sec:real} and~\ref{sec:lower} are analytic.
+The script also tests restricted interval constructions unused in
+the proof of Theorem~\ref{thm:real}.
 
 \section*{Author contributions and use of AI}
 
-Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript and the Lean 4 formalization scope, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, Lean 4 formalization, verification scripting, and manuscript drafting.
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
 
 \begin{thebibliography}{9}
 \small
-\setlength{\itemsep}{3pt}
-
-\bibitem{AFT}
-Antonios Antoniadis, Carsten Fischer and Andreas T\"onnis.
-\doi{10.1007/978-3-319-77404-6_5}{A collection of lower bounds for online matching on the line}.
-In \emph{LATIN 2018: Theoretical Informatics}, LNCS \textbf{10807},
-52--65, 2018.
+\setlength{\itemsep}{4pt}
 
 \bibitem{KP}
 B.~Kalyanasundaram and K.~Pruhs.
 \doi{10.1006/jagm.1993.1026}{Online weighted matching}.
 \emph{Journal of Algorithms} \textbf{14}(3), 478--488, 1993.
 
-\bibitem{PW}
+\bibitem{NR}
+Krati Nayyar and Sharath Raghvendra.
+\doi{10.1109/FOCS.2017.53}{An input sensitive online algorithm for the metric bipartite matching problem}.
+In \emph{58th IEEE Symposium on Foundations of Computer Science}
+(FOCS), 505--515, 2017.
+
+\bibitem{det}
 Qian Peng and Peiwei Wu.
-\doi{10.5281/zenodo.25753409}{Polynomial-time tight $\Theta(\sqrt{\log n})$-competitive
-randomized online metric matching on the real line}.
-Zenodo, December~29, 2026.
+Deterministic $O((\log n)^{2/3})$-competitive online metric matching on the real line.
+Zenodo, 2026. \doi{10.5281/zenodo.25755989}{doi:10.5281/zenodo.25755989}.
+
+\bibitem{rand}
+Qian Peng and Peiwei Wu.
+The tight randomized competitive ratio for online metric matching on the real line.
+Zenodo, 2026. \doi{10.5281/zenodo.25750843}{doi:10.5281/zenodo.25750843}.
 
 \bibitem{PS}
 Enoch Peserico and Michele Scquizzato.
@@ -803,7 +1210,8 @@ Enoch Peserico and Michele Scquizzato.
 \bibitem{RM}
 Sharath Raghvendra.
 \doi{10.4230/LIPIcs.SoCG.2018.67}{Optimal analysis of an online algorithm for the bipartite matching problem on a line}.
-In \emph{SoCG 2018}, LIPIcs \textbf{99}, 67:1--67:14, 2018.
+In \emph{34th International Symposium on Computational Geometry}
+(SoCG), LIPIcs \textbf{99}, 67:1--67:14, 2018.
 
 \end{thebibliography}
 \end{document}

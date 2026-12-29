@@ -1,63 +1,53 @@
-# Deterministic $O((\log n)^{2/3})$-Competitive Online Metric Matching on the Real Line
+# Deterministic Online Metric Matching on the Real Line with Competitive Ratio $(\log n)^{1/2+o(1)}$
 
-Qian Peng and Peiwei Wu · December 29, 2026 · v1.0.1
+Qian Peng and Peiwei Wu · December 29, 2026 · v2.0.0
 
-[Zenodo concept DOI 10.5281/zenodo.25753034](https://doi.org/10.5281/zenodo.25753034) · [Contact Qian Peng](mailto:qianpeng@student.unimelb.edu.au)
+[Preprint](main.pdf) · [TeX source](main.tex) · [Python verifier](verify.py) · [Citation](CITATION.cff) · [GitHub repository](https://github.com/zxcipo753/deterministic-sublogarithmic-online-metric-matching-line)
 
-[Preprint](main.pdf) · [TeX source](main.tex) · [Python verifier](verify.py) · [GitHub repository](https://github.com/zxcipo753/deterministic-sublogarithmic-online-metric-matching-line)
+[Zenodo concept DOI 10.5281/zenodo.25753034](https://doi.org/10.5281/zenodo.25753034) · [Corresponding author Qian Peng](mailto:qianpeng@student.unimelb.edu.au)
 
-## Result
+## Guarantee
 
-Given the locations of $n$ servers on the real line, the algorithm assigns each arriving request immediately and irrevocably to an unused server. For every prefix of length $q\le n$, its cost is at most
+For $n$ labeled servers at arbitrary known real coordinates, a deterministic algorithm assigns each request immediately and irrevocably to a free label. For every prefix of length $t\le n$ and an absolute constant $C$,
 
 $$
-C\lceil\log_2(2n)\rceil^{2/3}\,\mathrm{OPT}_q
+\mathrm{ALG}_t \le C\sqrt{\log(2n)}\,\bigl(1+\log\log(4n)\bigr)\,\mathrm{OPT}_t .
 $$
 
-for an absolute constant $C$. Here $\mathrm{OPT}_q$ is the minimum cost of an injection from the prefix into the known servers. The guarantee holds against an adaptive adversary with zero advice, recourse or delay. It allows repeated coordinates, has no additive term and is independent of coordinate spread. It assumes exact real arithmetic and comparisons. The cost of locating a gap scale can depend on the input representation.
+Here $\mathrm{OPT}_t$ is the minimum cost of an injection of the first $t$ requests into the original labels. The guarantee allows repeated coordinates, adaptive arrivals and adaptive stopping. It uses zero advice and has no additive term or dependence on coordinate spread.
 
-The algorithm cycles through $m$ ordered price pairs as gaps between free servers grow. Equation (17) bounds its ratio by $O(m^2+(1+\log n)/m)$. Taking $m=\lceil\lceil\log_2(2n)\rceil^{1/3}\rceil$ gives the stated exponent. Section 7 gives an explicit family with logarithmic ratio for the fixed pair $(1/4,1/2)$.
+The bound matches the exponent $1/2$ in the [Peserico–Scquizzato lower bound](https://doi.org/10.1145/3594873). Removing the remaining $1+\log\log(4n)$ factor to obtain $O(\sqrt{\log n})$ remains open. The algorithm uses exact real arithmetic and exponential-time enumeration of prefix fits. We make no polynomial-time claim. The [randomized result](https://doi.org/10.5281/zenodo.25750843) gives $\Theta(\sqrt{\log n})$ in expectation against an oblivious adversary.
 
-The deterministic order remains open between the [lower bound of Peserico and Scquizzato](https://doi.org/10.1145/3594873) and this upper bound. The [companion paper](https://doi.org/10.5281/zenodo.25753409) establishes $\Theta(\sqrt{\log n})$ for randomized matching against an oblivious adversary. The deterministic proof is self-contained.
+## What changed
 
-## Lean 4 proofs
+The [earlier manuscript](https://doi.org/10.5281/zenodo.25755989) was titled *Deterministic O((log n)^(2/3))-Competitive Online Metric Matching on the Real Line*. The new algorithm averages prefix fits over prices and lets gaps between free servers share a rounding threshold. A bit controlling that threshold changes only after enough near-ties have been recorded in its window.
 
-The separate supplement `Match-lean4-e2e-v101.tar.gz` contains the proofs of all five numbered results. Theorem 1 covers the exact-real rule, including injectivity and agreement of its decisions on common prefixes. The three lemmas bound variation, runs and marked lengths. Proposition 1 gives the two exact costs at every positive tree height. The scope excludes verification of executable code and bit complexity.
+Sections 2–4 define the fits and the online rule. Section 5 charges matching cost to recorded near-ties. Sections 6–9 use a later assignment covering each observed window to compare earlier votes and bound their number on one execution. Section 10 transfers the result to real coordinates by pairing the unused real and virtual servers. Section 11 gives the lower-bound comparison.
 
-Place the supplement next to `main.tex`. The archive stores files at its root, so extract it into a new directory. With Python 3 and XZ Utils, inspect the recorded replays and the compressed proof export as follows.
-
-~~~sh
-mkdir match-lean4
-tar -xzf Match-lean4-e2e-v101.tar.gz -C match-lean4
-(cd match-lean4 && python3 -B verify_bundle.py ../main.tex && python3 -B dependencies.py)
-~~~
-
-The supplement's README describes how to reproduce the kernel checks. Its original source references point to v1.0.0. The five numbered statements are unchanged in v1.0.1.
+The separate Lean 4 archive for v1.0.1 covers only the earlier $O((\log n)^{2/3})$ bound.
 
 ## Reproduction
 
-The verifier uses Python 3.8 or later and the standard library. Run it with assertions enabled. From the directory containing the files, use
+Check the distributed files before rebuilding. Use Python 3.9 or newer with assertions enabled and the standard library. Tectonic builds the paper from the single TeX file.
 
-~~~
-python3 -B verify.py
-python3 -B verify.py --grid-n 5 --random 1000 --seed 940628
-~~~
-
-| Check | Default | Extended |
-| --- | ---: | ---: |
-| Grid instances | 10,416 | 67,760 |
-| Total instances | 10,641 | 68,785 |
-| Assignments | 42,386 | 336,091 |
-| Profile families enumerated in full | 4,312 | 4,831 |
-| Minimum slacks checked in (11) | 171,329 | 1,349,719 |
-
-The suites overlap. The grid tests cover every server multiset and every ordered request list of equal size on the coordinates 0, 1, 2 and 3 through $n=4$ or $n=5$, respectively. Other tests exercise exact scale boundaries, coincident locations, repeated crossings, nonuniform spacing, alternative choices of $m$ and the first three-pair size $n=129$. The fixed-pair tests check each prescribed decision and both costs for $n=2,4,8,16,32,64$.
-
-The online implementation sees one request at a time. A separate audit uses the completed input to recompute the price tests via minimizing suffixes, check the potential inequality over all feasible profiles by dynamic programming, and verify the cost and run bounds on each trace. Coordinates are integers in units of a common rational step. The general real-input theorem and the prefix extension are proved in the paper.
-
-Check the distributed files before rebuilding with Tectonic. `SHA256SUMS.txt` covers the paper, source, Python verifier, README and citation file. The deposit metadata in `.zenodo.json` is outside this manifest. The Lean supplement has its own checksum manifest.
-
-~~~
+~~~sh
 shasum -a 256 -c SHA256SUMS.txt
+python3 -B verify.py
 SOURCE_DATE_EPOCH=1798502400 tectonic main.tex
 ~~~
+
+The manifest covers main.tex, main.pdf, verify.py, README.md and CITATION.cff. The deposit metadata in .zenodo.json is outside the manifest.
+
+## What the verifier checks
+
+The program runs all suites without arguments. A successful run ends with **All finite checks passed.** The four final groups of tests concern the new argument.
+
+| Test | Finite scope |
+| --- | --- |
+| Rounding | 1,837 grid inputs, 385 distinct prefix states compared with direct enumeration, 15 long steps, 871 marks and 10 hits |
+| Prescribed states | 78 extra runs with prescribed bits and spatial factor one, changing 20 assignment paths |
+| Oscillation and counters | 6,561 threshold paths, 37,008 mesh charges, 9,780 six-update histories with thresholds 1–4 and 44 width and scale checks |
+| Observations | 10,234 abstract time schedules, including 4,638 split epochs and 37,158 skipped hits, plus 29,900 ordered nested gap pairs |
+| Real-coordinate conversion | 648 three-label rational inputs, 1,451 phase starts and 188 changes of partner using a virtual nearest-site rule |
+
+The small physical grids cannot fill the theoretical counters of threshold $W=P^2R$. The prescribed states test local decisions. The counter histories test the batch inequality assuming a common good direction. The schedule tests isolate the selection of disjoint intervals. The proof in Sections 6–9 establishes the common direction and the full counter and charging bounds analytically. The real-coordinate tests isolate the conversion from the grid guarantee. The script also retains earlier tests of restricted interval constructions. Passing these checks does not certify the competitive ratio.

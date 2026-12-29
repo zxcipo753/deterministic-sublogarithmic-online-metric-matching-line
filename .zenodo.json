@@ -1,9 +1,9 @@
 {
-  "title": "Deterministic O((log n)^(2/3))-Competitive Online Metric Matching on the Real Line",
+  "title": "Deterministic Online Metric Matching on the Real Line with Competitive Ratio (log n)^(1/2+o(1))",
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-29",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "creators": [
     {
       "name": "Peng, Qian",
@@ -14,7 +14,7 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "We give a deterministic O((log n)^(2/3))-competitive algorithm for online metric matching on the real line. The n servers have arbitrary known locations. Each request is matched immediately and irrevocably to an unused server. The bound holds for every prefix, even against an adaptive adversary, with no additive term or dependence on coordinate spread. We represent the signed crossing count at each cut by a column of bits. Two prices for imbalance define reference bits whose integrated total variation we bound in terms of the offline optimum. Cycling through m ordered price pairs as gaps between free servers grow gives a ratio of O(m² + (1 + log n)/m). The key geometric estimate controls repeated crossings within a single scale by counting the quarter of each edge nearest its server. We give explicit instances on which using the fixed pair (1/4, 1/2) at every scale incurs a logarithmic ratio.\n\nThe supplement Match-lean4-e2e-v101.tar.gz contains Lean 4 proofs of all five numbered results for the exact-real policy, including agreement of decisions on common request prefixes.",
+  "description": "For n labeled servers at arbitrary known real coordinates, we give a deterministic online metric matching algorithm with competitive ratio O(√(log(2n)) (1 + log log(4n))) = (log n)^(1/2+o(1)) on every prefix against adaptive arrivals. Assignments are immediate and irrevocable, with zero advice and zero additive term. The bound matches the exponent 1/2 in the lower bound of Peserico and Scquizzato. Removing the remaining factor 1 + log log(4n) to obtain O(√(log n)) remains open. The algorithm uses exact real arithmetic and exponential-time enumeration of prefix fits. We make no polynomial-time claim.\n\nThis result improves the O((log n)^(2/3)) bound in the earlier manuscript, titled “Deterministic O((log n)^(2/3))-Competitive Online Metric Matching on the Real Line”. We average fitted unused counts over prices and let gaps between free servers share a rounding threshold. A later assignment covering a window lets us compare near-ties recorded at different times. Disjoint time intervals at each cut control the cost of changes in the fit. Replaying the rule on bounded grids and coupling unused server pools extends the guarantee to arbitrary real coordinates.",
   "license": "cc-by-4.0",
   "contributors": [
     {
@@ -28,8 +28,7 @@
     "competitive analysis",
     "deterministic online algorithms",
     "line metric",
-    "online bipartite matching",
-    "Lean 4"
+    "online bipartite matching"
   ],
   "related_identifiers": [
     {
