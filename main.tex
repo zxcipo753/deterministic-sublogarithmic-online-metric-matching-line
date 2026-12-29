@@ -1,0 +1,816 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=30pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\definecolor{inklink}{HTML}{203449}
+\usepackage[colorlinks=true,allcolors=inklink,bookmarksnumbered]{hyperref}
+\hypersetup{
+  pdftitle={Deterministic O((log n)\string^(2/3))-Competitive Online Metric Matching on the Real Line},
+  pdfauthor={Qian Peng and Peiwei Wu},
+  pdfsubject={Online algorithms and competitive analysis}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newcommand{\ALG}{\operatorname{ALG}}
+\newcommand{\OPT}{\operatorname{OPT}}
+\newcommand{\Q}{\mathcal{Q}}
+\newcommand{\X}{\mathcal{X}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\doi}[2]{\href{https://doi.org/#1}{#2}}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\parindent}{1.35em}
+\setlength{\parskip}{1pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+
+\title{Deterministic $O((\log n)^{2/3})$-Competitive\\
+Online Metric Matching on the Real Line}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\date{December 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give a deterministic $O((\log n)^{2/3})$-competitive algorithm for
+online metric matching on the real line. The $n$ servers have arbitrary
+known locations. Each request is matched immediately and irrevocably
+to an unused server. The bound holds for every prefix, even against an
+adaptive adversary, with no additive term or dependence on coordinate
+spread. We represent the signed crossing count at each cut by a column
+of bits. Two prices for imbalance define reference bits whose integrated
+total variation we bound in terms of the offline optimum. Cycling through $m$
+ordered price pairs as gaps between free servers grow gives a ratio of
+$O(m^2+(1+\log n)/m)$. The key geometric estimate controls repeated
+crossings within a single scale by counting the quarter of each edge
+nearest its server. We give explicit instances on which using the
+fixed pair $(1/4,1/2)$ at every scale incurs a logarithmic ratio.
+\end{abstract}
+
+\section{Introduction}
+
+Suppose the servers are at $0$ and $1$ and the first request is at
+$5/8$. If we send it to $0$ and a second request arrives at $0$, we
+pay $13/8$ in total. The optimum pays $3/8$. The two online edges
+cross every cut in $[0,5/8)$ in opposite directions. Their
+contributions there cancel in the final balance. The algorithm pays
+for both crossings. Our goal is to control such cancellations over a
+whole sequence of decisions.
+
+Let $S=(s_1,\ldots,s_n)$ be a known list of real server coordinates.
+Labels distinguish coincident servers. On seeing $r_t\in\mathbb R$ we
+must choose a previously unused label $i_t$ and pay $\abs{r_t-s_{i_t}}$.
+For a prefix of length $q\le n$, write
+\[
+ \ALG_q=\sum_{t=1}^q\abs{r_t-s_{i_t}},\qquad
+ \OPT_q=\min_{\pi:[q]\hookrightarrow[n]}
+                \sum_{t=1}^q\abs{r_t-s_{\pi(t)}} ,
+\]
+where the minimum is over injections. The adversary may choose both
+the next request and when to stop after observing the matches so far.
+
+\begin{theorem}\label{thm:main}
+There is an absolute constant $C$ such that for every $n\ge1$ and
+every $S$, the deterministic algorithm of Section~\ref{sec:algorithm}
+satisfies
+\[
+          \ALG_q\le C\,\ceil{\log_2(2n)}^{2/3}\,\OPT_q
+          \qquad (0\le q\le n).
+\]
+It uses no advice, recourse or delay. The bound is independent of the
+spread of the coordinates.
+\end{theorem}
+
+We assume exact real arithmetic and comparisons, including equality.
+The algorithm makes finitely many comparisons at each step. Finding
+the absolute scale of a gap can depend on its size, and the bit cost
+can depend on the coordinate representation. The theorem concerns
+the cost of the matching.
+
+\subsection{Related work}
+
+In 1993 Kalyanasundaram and Pruhs~\cite{KP} gave a deterministic
+$O(n)$ guarantee for general metrics, with factor $2n-1$. On the line,
+Raghvendra~\cite{RM} proved in 2018 that deterministic Robust Matching
+is $O(\log n)$-competitive. The $\Omega(\log n)$ example for that
+algorithm shows that improving the order requires a different rule.
+Our algorithm changes how the next server is chosen.
+
+Peserico and Scquizzato~\cite{PS} proved an $\Omega(\sqrt{\log n})$
+lower bound even for randomized algorithms against an oblivious
+adversary, using sizes $n=2^i-1$. In particular, the same lower bound
+applies to deterministic algorithms. The gap between the exponents
+$1/2$ and $2/3$ remains open in the deterministic model.
+
+Our companion preprint~\cite{PW} establishes the tight randomized
+ratio $\Theta(\sqrt{\log n})$ against an oblivious adversary. It bounds
+expected cost on inputs fixed independently of the random choices.
+Here the deterministic bound holds on every realized prefix against
+an adaptive adversary, with zero advice, recourse or delay.
+The proof is self-contained.
+
+\subsection{How the exponent arises}
+
+At a fixed cut, an edge changes the signed crossing count by one in
+either direction. For each integer level we record a bit indicating
+whether the count has reached that level. A crossing flips just one
+bit at the cut. The offline optimum pays for the bits that end in a
+different state, while the online cost counts every flip. Even a bit
+that ends in its initial state may be expensive.
+
+We compare the actual count with profiles that minimize an asymmetric
+cost for positive and negative imbalance. A pair of prices gives two
+nested minimizers. Where they agree, we set a reference bit to their
+common value. Where they disagree, we keep the previous value.
+A change now has a cost proportional to the price separation. This
+observation bounds the total variation of $m$ references by
+$O(m^2)\OPT_n$. Two additional pairs at fixed prices bound the
+measure of all bits ever visited by $O(\OPT_n)$, independently of $m$.
+
+At a cut, the gap between neighboring free servers can only grow.
+The algorithm cycles through the $m$ pairs in order of increasing
+gap scale. For a fixed vector of reference bits, all but at most two indices
+in a cycle force a direction, with at most one change across
+the ordered indices. Since successive flips of the same bit alternate,
+only constantly many runs of flips can occur per cycle while this
+vector is fixed. Changes of the vector are charged separately.
+
+Two difficulties remain. The range of scales is unbounded,
+and even one scale may see repeated crossings. We show that only
+$O(1+\log n)$ consecutive scales require a run count. Within a run,
+a crossing near one endpoint forces every opposite crossing to use a
+long edge. The price tests force all long edges in the run to flip the
+bit in the same direction. Counting lengths near the endpoints bounds the total cost by
+a constant times the integrated run count. This gives the tradeoff
+$O(m^2+(1+\log n)/m)$. Section~\ref{sec:fixed} shows that the fixed
+pair $(1/4,1/2)$ can lose a logarithmic factor.
+
+\section{Cut profiles and prices}\label{sec:profiles}
+
+First take a sequence of exactly $n$ requests. At a cut $x$ include
+points at $x$ on the left. Count all multiplicities and put
+\[
+ F_t(x)=\#\{i:s_i\le x\}-\#\{i\le t:r_i\le x\},\qquad
+ G_t(x)=F_t(x)-U_t(x),
+\]
+where $U_t(x)$ counts the actually free servers on the left after
+$t$ assignments. Thus $G_0=0$ and $G_n=F_n$. Assigning a request
+$r$ to $a<r$ adds one to $G$ on $[a,r)$. Assigning it to $b>r$
+subtracts one on $[r,b)$. A coincident match leaves $G$ unchanged.
+
+For analysis, partition the interval from the smallest to the largest
+input coordinate at all distinct server and request coordinates.
+Use half-open intervals including the left endpoint and excluding the
+right. Call these positive-length intervals \emph{atoms}. If there is
+only one coordinate, the domain is empty and all costs vanish.
+All profiles below are constant on atoms. Consider the relaxation
+\[
+ \Q_t=\{F_t-Y:Y\text{ is integer-valued and nondecreasing},
+                       \ 0\le Y\le n-t\}.
+\]
+It contains $G_t$. The jumps of $Y$ need not describe an actual set
+of free servers. The algorithm uses $U_t$ to determine availability.
+
+The families shrink with time. Indeed, adding $\ind_{\{x\ge r_t\}}$
+to $Y$ represents the same profile at time $t-1$. Each family is
+closed under pointwise minimum and maximum, since these operations
+preserve the constraints on $Y$. Initially $0\in\Q_0$, and finally
+$\Q_n=\{F_n\}$.
+
+\subsection{A set representation}
+
+A cell $e=(x,k)$ consists of a cut and an integer level
+$-n+1\le k\le n$. Use the measure $\mu$ given by length in $x$
+summed over levels. For $Q\in\Q_t$ write
+\[
+ X(Q)=\{(x,k): k\le Q(x)\},\qquad
+ I=X(0),\quad Z_t=X(G_t),\quad \X_t=\{X(Q):Q\in\Q_t\}.
+\]
+Since $-t\le F_t\le n$, every profile lies in $[-n,n]$.
+Consequently $\mu(X(Q)\triangle X(Q'))=\int\abs{Q-Q'}\,dx$.
+Minimum and maximum become intersection and union. In particular,
+\begin{equation}\label{eq:cost}
+ A:=\ALG_n=\sum_{t=1}^n\mu(Z_t\triangle Z_{t-1}),\qquad
+ W:=\OPT_n=\mu(Z_n\triangle I)=\int\abs{F_n}\,dx .
+\end{equation}
+The first identity counts the length of each edge once. For the second,
+every perfect matching has at least $\abs{F_n(x)}$ crossings at $x$.
+Matching the two sorted lists in order attains this bound simultaneously
+at every cut, since its crossings there have only one direction.
+
+\subsection{Two comparisons between minimizers}
+
+For a price $0<\theta<1$ and $X=X(Q)$ define
+\begin{equation}\label{eq:price}
+ C_\theta(X)=\theta\mu(X\setminus I)+(1-\theta)\mu(I\setminus X)
+       =\int\big[\theta Q_++(1-\theta)(-Q)_+\big]\,dx ,
+\end{equation}
+where $z_+=\max\{z,0\}$. Write $B_t(\theta)$ for the greatest
+minimizer in $\X_t$ under inclusion, and $Y_t^\theta$ for the
+corresponding $Y$. The cost is modular, meaning that
+\[
+ C_\theta(X)+C_\theta(X')=
+ C_\theta(X\cap X')+C_\theta(X\cup X').
+\]
+Thus the minimizing sets are closed under union and intersection.
+Their finite union is the greatest minimizer, and the associated
+$Y_t^\theta$ is the pointwise least minimizing $Y$.
+
+For $0<\alpha<\beta<1$ we have
+\begin{equation}\label{eq:order}
+                      B_t(\beta)\subseteq B_t(\alpha).
+\end{equation}
+To see this, put $B=B_t(\alpha)$, $H=B_t(\beta)$ and
+$\delta=\beta-\alpha$. For any $X\in\X_t$, compare $H$ with
+$X\cap H$ at price $\beta$. Modularity gives
+$C_\beta(X\cup H)\le C_\beta(X)$. Since
+$C_\beta(X)-C_\alpha(X)=\delta(\mu(X)-\mu(I))$, we get
+\begin{equation}\label{eq:union}
+ C_\alpha(X\cup H)\le C_\alpha(X)-\delta\mu(H\setminus X).
+\end{equation}
+Taking $X=B$ proves~\eqref{eq:order}, as every nonempty difference
+contains a full atom at some level. Comparing $B$ with $X\cup B$
+at price $\alpha$ gives the second useful inequality
+\begin{equation}\label{eq:intersection}
+                     C_\alpha(X\cap B)\le C_\alpha(X).
+\end{equation}
+
+\section{The online algorithm}\label{sec:algorithm}
+
+\subsection{Computing a minimizer from the prefix}
+
+At time $t$ build the grid from the servers and $r_1,\ldots,r_t$.
+We first justify using the minimizer on this grid in place of the one
+defined on the complete input. On a current atom, $F_t$ is constant,
+say $f$. If a finer grid subdivides the atom and the values of $Y$
+there range from $l$ to $u'$, replace them throughout the atom by
+\[
+                     \min\{u',\max\{l,f\}\}.
+\]
+This integer fits between the neighboring values of $Y$. It uniquely
+minimizes the integrand of~\eqref{eq:price} over that range, so the
+replacement strictly decreases cost whenever the values were
+nonconstant. On any extra interval to the left of the known grid,
+$F_t=0$, and to the right $F_t=n-t$. Setting $Y$ to these respective
+values gives zero cost there and preserves monotonicity. Thus every
+minimizer on the finer grid restricts to a minimizer on the current
+grid, and each current minimizer extends with unchanged cost. This
+also handles an empty current grid. In particular, the least minimizing
+$Y$ on the known region is independent of future requests.
+
+For completeness, let $w_i$ and $f_i$ denote the width and balance
+of the $i$th known atom in spatial order. Define
+$\phi_\theta(z)=\theta z_++(1-\theta)(-z)_+$. For integers $0\le y\le n-t$ the minimum cost through atom $i$ with last value $Y_i=y$ satisfies
+\[
+ V_0(y)=0,\qquad V_i(y)=w_i\phi_\theta(f_i-y)
+                     +\min_{0\le z\le y}V_{i-1}(z).
+\]
+Among equal-cost paths keep the lexicographically least sequence,
+including in the final minimization over $y$. Since the pointwise
+least minimizer exists, it is also lexicographically least. Only two
+prices need to be evaluated at an interior arrival.
+
+\subsection{Choosing a server}
+
+Let $L=\ceil{\log_2(2n)}$, $m=\ceil{L^{1/3}}$ and $\lambda=9/8$.
+For $1\le j\le m$ use the ordered, disjoint price intervals
+\begin{equation}\label{eq:pairs}
+     \alpha_j=\frac14+\frac{j-1}{2m},\qquad
+     \beta_j=\alpha_j+\frac{1}{4m}.
+\end{equation}
+They lie in $[1/4,3/4]$. Use the smallest free label at any chosen
+coordinate. Each step uses exact real arithmetic and exact comparisons
+for coordinates, costs and powers of $\lambda$, including equality
+at scale boundaries.
+
+On arrival of $r=r_t$, include it in the prefix used for $F_t$ and
+keep the free set from time $t-1$ until the decision is made.
+\begin{enumerate}
+\item If a free server is at $r$, take it. If all free servers are
+strictly on one side of $r$, take the nearest one. Call the latter
+step \emph{exterior}.
+\item Otherwise the step is \emph{interior}. Let $a<r<b$ be the
+nearest free coordinates on the two sides. Set $u=U_{t-1}(r)$ and
+$d=b-a$. Choose the unique $s\in\mathbb Z$ with
+$\lambda^s\le d<\lambda^{s+1}$ and set $j=1+(s\bmod m)$, using the
+nonnegative remainder even for negative $s$. To find $s$, compare
+$d$ with powers of $\lambda$, doubling the magnitude of the exponent
+until the scale is bracketed, then use integer binary search.
+\item Evaluate the tests
+\begin{equation}\label{eq:tests}
+ \text{left:}\quad Y_t^{\beta_j}(r^-)<u,\qquad
+ \text{right:}\quad Y_t^{\alpha_j}(r)\ge u .
+\end{equation}
+Here $r^-$ denotes the atom immediately left of $r$, and $r$ denotes
+the atom beginning there. If exactly one test holds, choose that side.
+If both or neither hold, choose the nearer server, breaking a distance
+tie to the left.
+\end{enumerate}
+Remove the chosen label permanently. Recomputing an auxiliary profile
+never changes an earlier assignment.
+
+\paragraph{A tie in the minimization.}
+In the opening example, $m=2$, $d=1$ and $s=0$, so the first request
+uses $(\alpha_1,\beta_1)=(1/4,3/8)$. The two balances are $1,0$.
+The constant choices $Y=0$ and $Y=1$ cost $5\theta/8$ and
+$3(1-\theta)/8$, respectively. The remaining choice $(0,1)$ costs
+their sum. At $\theta=3/8$ the constants tie, so the least minimizer
+is $Y=0$. At $\theta=1/4$ it wins strictly. Since $u=1$, only the
+left test passes. The algorithm takes the longer edge to $0$.
+
+\subsection{What a flip certifies}\label{sec:flips}
+
+Choosing $a$ would add cells at level $k=G_{t-1}(x)+1$ on $[a,r)$.
+Choosing $b$ would delete cells at level $k=G_{t-1}(x)$ on $[r,b)$.
+The free count is $u$ throughout $[a,b)$, and the new request reduces
+$F$ by one on the right piece alone. Thus on both pieces the candidate
+level is
+\begin{equation}\label{eq:level}
+                        k=F_t(x)-u+1.
+\end{equation}
+The candidate cell belongs to $B_t(\theta)$ exactly when
+$Y_t^\theta(x)<u$. These membership bits are nonincreasing from
+$a$ to $b$, even when the candidate level changes.
+
+Put $B=B_t(\alpha_j)$ and $H=B_t(\beta_j)$. The left test puts
+all left candidates in $H$, and the right test puts all right
+candidates outside $B$. If neither test holds, failure on the right
+puts every left candidate in $B$, and failure on the left puts every
+right candidate outside $H$. Since $H\subseteq B$, we obtain the
+following implications for each cell $e$ actually flipped.
+\[
+\begin{array}{lcc}
+ &\text{addition (new value 1)}&\text{deletion (new value 0)}\\[2pt]
+ \text{Every interior edge} & e\in B & e\notin H\\
+ \text{Interior edge longer than }d/2 & e\in H & e\notin B
+\end{array}
+\]
+Indeed, an edge strictly longer than $d/2$ can be chosen only when
+its own test passes and the other fails. Call such an edge and all
+its flips \emph{long}. A tie at $d/2$ counts as short.
+
+If all free servers are on the left, \eqref{eq:level} holds on the
+crossed interval with $u=n-t+1$. Every addition then belongs to every
+feasible set. If all free servers are on the right, take $u=0$, so
+every deletion lies outside every feasible set. Both statements follow
+from $0\le Y\le n-t$.
+
+\section{Variation of the reference bits}\label{sec:variation}
+
+The minimizer at a single price may change when two alternatives have
+almost equal cost. To charge a change, we use two prices and retain
+the previous bit wherever the two minimizers disagree. Fix
+$0<\alpha<\beta<1$ and define
+\begin{equation}\label{eq:reference}
+ P_0=I,\qquad P_t=(P_{t-1}\cap B_t(\alpha))\cup B_t(\beta).
+\end{equation}
+The reference sets $P_t$ are used only in the analysis. They need
+not belong to $\X_t$.
+
+\begin{lemma}\label{lem:variation}
+For $\delta=\beta-\alpha$ the total variation satisfies
+\begin{equation}\label{eq:variation}
+          \sum_{t=1}^n\mu(P_t\triangle P_{t-1})\le (2/\delta+1)W.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Let $D_t=\sum_{i=1}^t\mu(P_{i-1}\setminus P_i)$ count deletions by
+measure. We charge both the deletions already made and the reference
+bits still missing from a comparison set. More precisely, for every
+$X\in\X_t$ we claim
+\begin{equation}\label{eq:potential}
+            C_\alpha(X)\ge\delta\big(D_t+\mu(P_t\setminus X)\big).
+\end{equation}
+At time zero this follows from~\eqref{eq:price} and
+$1-\alpha\ge\delta$.
+
+Suppose the claim holds at time $t-1$. Let $B=B_t(\alpha)$,
+$H=B_t(\beta)$ and $R=P_{t-1}\cap B$. The set $(X\cup H)\cap B$
+is feasible at time $t$ and hence at time $t-1$. By
+\eqref{eq:union}, \eqref{eq:intersection} and the induction hypothesis,
+\begin{align*}
+ C_\alpha(X)
+ &\ge C_\alpha((X\cup H)\cap B)+\delta\mu(H\setminus X)\\
+ &\ge \delta\big[D_{t-1}+\mu(P_{t-1}\setminus B)
+         +\mu(R\setminus(X\cup H))+\mu(H\setminus X)\big].
+\end{align*}
+Since $H\subseteq B$, the deleted part is $P_{t-1}\setminus B$.
+Thus the first two terms in brackets give $D_t$. The last two
+measure disjoint sets with union $(R\cup H)\setminus X=P_t\setminus X$.
+This proves~\eqref{eq:potential}.
+
+At time $n$ the only feasible set is $Z_n$, forcing $P_n=Z_n$.
+It follows that $\delta D_n\le C_\alpha(Z_n)\le W$. Insertions
+minus deletions have measure $\mu(Z_n)-\mu(I)\le W$. The total
+variation is therefore at most $2D_n+W$.
+\end{proof}
+
+\subsection{Changes and first visits}
+
+For the pairs in~\eqref{eq:pairs} write $P_t^j$ for the reference
+sets. At each cell let
+\[
+ v_t(e)=(\ind_{\{e\in P_t^j\}})_{j=1}^m,\qquad
+ T_e=\#\{1\le t\le n:v_t(e)\ne v_{t-1}(e)\}.
+\]
+Each vector change requires at least one coordinate change. Summing
+Lemma~\ref{lem:variation} with $\delta=1/(4m)$ gives
+\begin{equation}\label{eq:changes}
+                       \int T_e\,d\mu(e)\le (8m^2+m)W.
+\end{equation}
+
+Let $E=\bigcup_{t=1}^n(Z_t\triangle Z_{t-1})$ be the cells ever
+flipped. The scale count will multiply $\mu(E)$, so it is essential
+to bound this measure independently of $m$. Use two more reference
+pairs, $(1/8,1/4)$ and $(3/4,7/8)$. If a cell starts at zero, its
+first flip puts it in $B_t(1/4)$ by Section~\ref{sec:flips} and
+\eqref{eq:order}. The first extra reference is then one and has
+changed at least once. If it starts at one, its first flip puts it
+outside $B_t(3/4)$, forcing the second extra reference to zero.
+Both arguments cover exterior steps. Each extra pair has variation
+at most $17W$ by Lemma~\ref{lem:variation}. Hence
+\begin{equation}\label{eq:visited}
+                             \mu(E)\le 34W.
+\end{equation}
+
+\subsection{Ordering the reference bits}
+
+At time $t$ abbreviate $B^j=B_t(\alpha_j)$ and $H^j=B_t(\beta_j)$.
+By~\eqref{eq:order} and~\eqref{eq:reference},
+\[
+ H^j\subseteq P_t^j\subseteq B^j,\qquad
+ B^{j+1}\subseteq H^j\quad (1\le j<m).
+\]
+Thus $v_t(e)$ has $h$ leading ones followed by $m-h$ zeros.
+For $j<h$ the cell lies in $H^j$, and for $j>h+1$ it lies outside
+$B^j$. The flip rules give the following restrictions for an interior
+step, using the vector \emph{after} incorporating $r_t$.
+\begin{equation}\label{eq:directions}
+\begin{array}{c|ccc}
+ \text{index} & j<h & j=h\text{ or }j=h+1 & j>h+1\\ \hline
+ \text{allowed new bit} & 1 & 0\text{ or }1 & 0
+\end{array}
+\end{equation}
+Ignore indices outside $1,\ldots,m$. In addition, every long flip
+sets the actual bit to the $j$th reference bit, including at the two
+exceptional indices. Indeed, a long addition lies in $H^j$ and a
+long deletion lies outside $B^j$.
+
+\section{Counting runs and repeated crossings}\label{sec:runs}
+
+\subsection{How many scales matter?}
+
+If $A=0$ there is nothing to prove. Otherwise classify interior steps
+by their gap $d$ as follows.
+\[
+\begin{array}{c|ccc}
+  &\text{small}&\text{middle}&\text{large}\\ \hline
+  \text{gap width}&d\le A/(2n)& A/(2n)<d\le 2A & 2A<d
+\end{array}
+\]
+The value $A$ is used only to partition an execution after it ends.
+Small steps cost at most $A/2$ in total, since each costs at most
+$A/(2n)$.
+
+Fix a cut $x$. On each side of $x$ the nearest free server can only
+recede or disappear. As before, a server at $x$ is on the left. If an interior edge crosses $x$, the free coordinates
+$a,b$ bracketing its request also bracket $x$, with $a\le x<b$.
+Hence the gaps at successive interior crossings are nested by
+inclusion. This remains true if there are several labels at an
+endpoint.
+
+Once an exterior edge crosses $x$, free servers remain on at most
+one side of $x$. At a large interior crossing, at most one side
+has a free server within distance $A$ of $x$, since the gap exceeds
+$2A$. Every edge has length at most $A$. Thus from the first large
+or exterior crossing onward, all crossings at $x$ have the same
+direction. Each level at that cut can flip at most once in this part
+of the sequence. Large and exterior steps together therefore cost
+at most $\mu(E)$.
+
+Between two middle flips of a cell, all intervening flips of that
+cell are middle, by the same monotonicity of gaps and disappearance
+of endpoints. Thus the middle flips of a cell still alternate in
+value. Their scale indices never decrease. The upper width
+threshold is $4n$ times the lower one, so all middle scales lie in
+a consecutive integer range of size at most
+\begin{equation}\label{eq:scales}
+                        K=2+\ceil{\log_\lambda(4n)}.
+\end{equation}
+Only the location of this range can depend on the absolute size of $A$.
+
+\subsection{Counting runs between reference changes}
+
+List the middle flips of a cell $e$ in time order. A \emph{run} is a
+maximal consecutive part of this list with a common pair $(s,v_t(e))$.
+Let $N_e$ count these runs, with $N_e=0$ for an empty list, and let
+$N=\int N_e\,d\mu(e)$.
+
+\begin{lemma}\label{lem:runs}
+The integrated run count satisfies
+\begin{equation}\label{eq:runs}
+       N\le 4\big[(K/m+2)\mu(E)+(8m^2+m)W\big].
+\end{equation}
+\end{lemma}
+\begin{proof}
+Partition the list by the cycle number $\floor{s/m}$. At most
+$K/m+2$ cycles meet the scale range in~\eqref{eq:scales}, including
+when the range starts at a negative scale. Within a cycle, split
+whenever two consecutive listed flips see different vectors. Such a
+split requires a vector change in the time interval after the earlier
+flip and through the later one. These intervals are disjoint. Hence
+for $e\in E$ there are at most $K/m+2+T_e$ pieces altogether.
+
+In a piece, $j$ is nondecreasing and the number $h$ in
+\eqref{eq:directions} is fixed. The entire part with $j<h$ contains
+at most one flip, since it permits only additions and the new values
+alternate. The part with $j>h+1$ likewise contains at most one
+deletion and no additions. Each of the two remaining indices accounts
+for at most one run, since fixing the cycle and the index fixes the
+scale. This gives at most four runs per piece, also for $h=0$ or
+$h=m$. Integrating and applying~\eqref{eq:changes} proves the claim.
+\end{proof}
+
+The term for vector changes in~\eqref{eq:runs} is paid once over the
+entire list. Charging it afresh in each cycle would lose the desired
+tradeoff.
+
+\subsection{Repeated flips at one scale}
+
+Several free labels may occupy the same endpoint. Even with distinct
+locations, successive gaps can increase very little. A run count alone
+therefore gives no immediate bound on the number of crossings in a
+run. To measure their cost, mark the quarter of each middle edge
+nearest its matched server. A flip is marked if its cut belongs to
+that quarter. We count the exact length of a mark even if it ends
+inside an atom.
+
+Let $M$ be the cost of all middle steps, and let $J$ be the cost of
+the long edges among them.
+\begin{lemma}\label{lem:marks}
+We have $J\le4N$ and $M\le20N$.
+\end{lemma}
+\begin{proof}
+Fix a run at $(x,k)$ and put $D=\lambda^s$. At its listed events
+the two endpoint distances $x-a$ and $b-x$ are separately
+nondecreasing, and their sum lies in $[D,\lambda D)$. Each distance
+therefore increases by at most $(\lambda-1)D$ over the run.
+
+Suppose a marked flip uses the left endpoint. At that event,
+$x-a\le (r-a)/4\le\lambda D/4$. At every event in the run,
+\[
+           x-a\le(\lambda/4+\lambda-1)D=13D/32<D/2 .
+\]
+Thus $x$ stays strictly in the left half of the gap. Any edge to
+the right endpoint that crosses $x$ has length at least $b-x>d/2$
+and cannot be marked at $x$. The same argument with left and right
+interchanged applies to a mark at the right endpoint. Consequently
+all marks in the run use one side, and every opposite flip is long.
+
+Long flips in the run set the same bit value, since both the price
+index and the reference vector are fixed. There can be at most one
+marked long flip. Indeed, two such flips would have an opposite flip
+between them by alternation, and that flip would also be long. More
+generally, between each two consecutive marks there is a long flip
+of the opposite direction. The intervening portions are disjoint, so
+the number of marks is at most one plus the number of long flips.
+
+Integrate the two counts in this order. The marked parts of long
+edges have total measure $J/4$ with multiplicity. The marked parts
+of all middle edges have measure $M/4$ with multiplicity. Hence
+\[
+                   J/4\le N,\qquad M/4\le N+J\le 5N .
+\]
+This proves both bounds.
+\end{proof}
+
+\section{The competitive ratio}\label{sec:conclusion}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The estimates so far hold for every positive integer $m$. Combine
+the small, large and exterior bounds with Lemma~\ref{lem:marks}.
+Moving the small-step contribution to the left and then using
+\eqref{eq:visited} and~\eqref{eq:runs} gives
+\begin{equation}\label{eq:bound}
+ \begin{aligned}
+ A &\le A/2+\mu(E)+20N,\\
+ A &\le 2\mu(E)+40N\\
+   &\le \big[68+160\{34(K/m+2)+8m^2+m\}\big]W .
+ \end{aligned}
+\end{equation}
+If $W=0$, \eqref{eq:visited} already forces $A=0$ by~\eqref{eq:cost}.
+For $L=\ceil{\log_2(2n)}$ we have $K\le 9+6L\le15L$, since
+$(9/8)^6>2$. Taking $m=\ceil{L^{1/3}}$ puts $m$ between $L^{1/3}$
+and $2L^{1/3}$. Substitution in~\eqref{eq:bound} gives
+$A\le 97{,}988\,L^{2/3}W$. The constant is coarse. The improvement
+over a logarithmic ratio comes from balancing $K/m$ against $m^2$.
+
+For any realized prefix of length $q<n$, take an optimal injection
+for those $q$ requests. Append one request at each label it leaves
+unused, with multiplicities. Extending the injection costs nothing
+more, and restricting any perfect matching gives a feasible injection
+for the prefix. The optimum of the completion is therefore exactly
+$\OPT_q$. The algorithm acts identically on the common prefix and
+incurs only nonnegative costs after it. Applying the full bound to
+this completion proves the prefix inequality, even if the stopping
+decision used all previous assignments.
+\end{proof}
+
+\section{Why the fixed pair can lose a logarithmic factor}\label{sec:fixed}
+
+Consider the simplification that takes $m=1$ for every $n$. It always
+uses $(\alpha,\beta)=(1/4,1/2)$. The following construction borrows
+the idea of leaving opposite outer endpoints free in sibling blocks
+from Antoniadis, Fischer and T\"onnis~\cite{AFT}. We determine the
+decisions directly from the two price tests, without any locality or
+symmetry assumption.
+
+\begin{proposition}\label{prop:fixed}
+For every $n=2^h$ with $h\ge1$, there is an input on which the
+fixed-pair rule has
+\[
+                \ALG_n=5nh-6(n-1),\qquad \OPT_n=5(n-1)-1 .
+\]
+\end{proposition}
+
+\paragraph{The input.}
+Place servers at $0,10,\ldots,10(n-1)$. Give the full block sign
+$+1$. For a block of $w\ge2$ servers with leftmost coordinate $a$
+and sign $\sigma\in\{+1,-1\}$, process its left half with sign $+1$,
+then its right half with sign $-1$, then issue the request
+\[
+                          a+5(w-1)+\sigma .
+\]
+A singleton issues nothing. After the full block, issue one last
+request at zero. Each elementary gap between successive servers
+receives one request at distance $5+\tau$ from its left endpoint,
+where $\tau$ is the sign of the block split by that gap.
+
+With four servers, the two child blocks leave $0$ and $30$ free.
+The parent request at $16$ takes $30$, leaving $0$ for the last
+request. The following table records both tests and the cost at each step.
+\[
+\begin{array}{r|cccc}
+ \text{request} & 6 & 24 & 16 & 0\\ \hline
+ \text{left test}  & \text{no} & \text{yes} & \text{no} & \text{--}\\
+ \text{right test} & \text{no} & \text{no}  & \text{no} & \text{--}\\
+ \text{chosen server} & 10 & 20 & 30 & 0\\
+ \text{cost} & 4 & 4 & 14 & 0
+\end{array}
+\]
+
+\subsection{Computing one level by a suffix}
+
+To evaluate the tests it suffices to know where $Y_t^\theta$ first
+reaches the level $u$. More generally, for $1\le\ell\le n-t$, the
+atoms with $Y\ge\ell$ must form a suffix. Increasing $Y$ from
+$\ell-1$ to $\ell$ at $x$ changes cost per unit length by
+\[
+ c_\ell(x)=
+ \begin{cases}
+   -\theta,&F_t(x)\ge\ell,\\
+   1-\theta,&F_t(x)<\ell.
+ \end{cases}
+\]
+At each level choose the shortest suffix minimizing the integral
+of $c_\ell$, allowing the empty suffix. These suffixes are nested
+as the level increases. Otherwise the extra part of a longer,
+higher-level suffix would have strictly negative incremental cost
+at the higher level, since a zero increment would permit a shorter
+minimizer. As $c_\ell$ is nondecreasing in $\ell$, this part would
+also improve the lower-level choice.
+
+Taking $Y(x)$ to be the number of chosen suffixes containing $x$
+now gives a feasible profile $F_t-Y$. Summing the increments
+from $Y=0$ shows that it attains the sum of the individual minima
+plus the base cost. Any global minimizer must therefore minimize at
+each level. Since suffixes are totally ordered by inclusion, the
+shortest minimizing suffix at each level is contained in every
+minimizing choice there. This gives precisely the least minimizing
+$Y_t^\theta$, including in the presence of ties.
+
+\subsection{Decisions and costs}
+
+\begin{proof}[Proof of Proposition~\ref{prop:fixed}]
+We show inductively that processing a block uses only its own
+servers and leaves its leftmost server free for sign $+1$ and its
+rightmost server free for sign $-1$. A singleton satisfies both
+descriptions. Just before the request at a nonsingleton block, the
+induction hypothesis for the children leaves exactly the two outer
+endpoints $a,b$ free inside the block. Thus $1\le u\le n-t$.
+
+Include the new request in $F_t$. Immediately to the left of $a$,
+where that interval exists, the balance is $u-1$. Indeed, all
+earlier requests outside the block were served internally in completed
+blocks to its left. There are $u-1$ free servers there. Farther left
+the balance is at most $u-1$, since each elementary gap contains at
+most one request and the gap just before $a$ has no request yet.
+Inside each elementary gap of the block, the balance is $u$ up to
+its request and $u-1$ thereafter. From $b$ onward the balance is
+at least $u$, since the region to its right is still unprocessed.
+
+At level $u$, maximize the suffix gain, the integral of $-c_u$.
+Its density is negative left of $a$ and positive right of $b$.
+Within a gap it is first positive and then negative. A maximizing
+suffix thus starts at a server in $[a,b]$, with start $b$ allowing
+an empty suffix if $b$ is the last server. The contribution to the
+right of $b$ is common to these choices. A whole gap of sign $\tau$
+contributes
+\[
+             \theta(5+\tau)-(1-\theta)(5-\tau)=10\theta-5+\tau .
+\]
+At $\theta=1/4$ all such gains are negative. The best start is $b$,
+so the right test fails.
+
+At $\theta=1/2$ the gains are the signs themselves. In spatial order
+the signs of the gaps of any nonsingleton block sum to $\sigma$ and
+all proper prefix sums are nonnegative. For $w=2$ this is immediate.
+For $w\ge4$, concatenate the left list of sum $+1$, the central sign
+$\sigma$, and the right list of sum $-1$. The prefix property follows
+by induction since $1+\sigma\ge0$.
+
+If $\sigma=-1$, every nonempty suffix of the list has negative sum.
+The best start is $b$, so the left test passes and the rule takes
+$a$. If $\sigma=+1$, the entire list has positive sum, whereas every
+nonempty suffix confined to the right child has negative sum. Hence
+a maximizing suffix includes the central gap. The left test fails,
+and the nearer endpoint is $b$. This also covers $w=2$, when the
+child lists are empty. The asserted free endpoint follows in both
+cases.
+
+The last request costs zero. Each of the $n/2^i$ blocks of size
+$2^i$ contributes $5(2^i-1)-1$. The sorted matching pairs zero to
+zero and every gap request to its right server. The gap signs $\tau_i$
+sum to one, giving
+\begin{align*}
+       \ALG_n&=\sum_{i=1}^h\frac{n}{2^i}\big[5(2^i-1)-1\big]
+              =5nh-6(n-1),\\
+       \OPT_n&=\sum_{i=1}^{n-1}(5-\tau_i)=5(n-1)-1. \qedhere
+\end{align*}
+\end{proof}
+
+Dividing the two costs gives a ratio asymptotic to $h=\log_2 n$.
+Conversely, \eqref{eq:bound} with $m=1$ gives an $O(\log n)$ upper
+bound for this rule on every input. The example concerns only the
+stated fixed pair. A rule that sends each gap request to its right
+neighbor is optimal on the entire family.
+
+\section*{Scope of the finite checks}
+
+The program \texttt{verify.py} runs the prefix dynamic program with
+exact rational arithmetic. It then audits the completed trace on the
+refined grid, recomputing minimizers by the suffix method of
+Section~\ref{sec:fixed} and comparing both tests at every interior step.
+It enumerates all feasible profiles on selected small inputs. A separate
+dynamic program minimizes the slack in~\eqref{eq:potential} over all
+feasible profiles at each tested step and price pair.
+
+The checks include the first-visit and variation bounds, the run count,
+the marked lengths, \eqref{eq:bound}, and all prescribed decisions
+and costs in Proposition~\ref{prop:fixed} through $n=64$. The default
+suite includes all server multisets and ordered request lists on a
+four-point grid through $n=4$. These are finite tests. The uniform
+bound for real inputs, the prefix extension and the construction at
+arbitrary height follow from the proofs above.
+
+\section*{Author contributions and use of AI}
+
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\begin{thebibliography}{9}
+\small
+
+\bibitem{AFT}
+Antonios Antoniadis, Carsten Fischer and Andreas T\"onnis.
+\doi{10.1007/978-3-319-77404-6_5}{A collection of lower bounds for online matching on the line}.
+In \emph{LATIN 2018: Theoretical Informatics}, LNCS \textbf{10807},
+52--65, 2018.
+
+\bibitem{KP}
+B.~Kalyanasundaram and K.~Pruhs.
+\doi{10.1006/jagm.1993.1026}{Online weighted matching}.
+\emph{Journal of Algorithms} \textbf{14}(3), 478--488, 1993.
+
+\bibitem{PW}
+Qian Peng and Peiwei Wu.
+The tight randomized competitive ratio for online metric matching on
+the real line. Preprint, Zenodo, December~29, 2026.
+\doi{10.5281/zenodo.25750843}{doi:10.5281/zenodo.25750843}.
+
+\bibitem{PS}
+Enoch Peserico and Michele Scquizzato.
+\doi{10.1145/3594873}{Matching on the line admits no $o(\sqrt{\log n})$-competitive algorithm}.
+\emph{ACM Transactions on Algorithms} \textbf{19}(3), Article~28,
+1--4, 2023.
+
+\bibitem{RM}
+Sharath Raghvendra.
+\doi{10.4230/LIPIcs.SoCG.2018.67}{Optimal analysis of an online algorithm for the bipartite matching problem on a line}.
+In \emph{SoCG 2018}, LIPIcs \textbf{99}, 67:1--67:14, 2018.
+
+\end{thebibliography}
+\end{document}

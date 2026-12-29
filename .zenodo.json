@@ -1,0 +1,18 @@
+{
+  "title": "Deterministic O((log n)^(2/3))-Competitive Online Metric Matching on the Real Line",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-29",
+  "version": "1.0.0",
+  "creators": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485"
+    },
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669"
+    }
+  ],
+  "description": "We give a deterministic O((log n)^(2/3))-competitive algorithm for online metric matching on the real line. The n servers have arbitrary known locations. Each request is matched immediately and irrevocably to an unused server. The bound holds for every prefix, even against an adaptive adversary, with no additive term or dependence on coordinate spread. We represent the signed crossing count at each cut by a column of bits. Two prices for imbalance define reference bits whose integrated total variation we bound in terms of the offline optimum. Cycling through m ordered price pairs as gaps between free servers grow gives a ratio of O(m² + (1 + log n)/m). The key geometric estimate controls repeated crossings within a single scale by counting the quarter of each edge nearest its server. We give explicit instances on which using the fixed pair (1/4, 1/2) at every scale incurs a logarithmic ratio."
+}
