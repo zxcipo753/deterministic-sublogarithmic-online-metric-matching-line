@@ -1172,9 +1172,30 @@ On $648$ rational three-label inputs a virtual nearest-site rule tests
 budget changes, replay and pool pairing independently of the grid
 bound. Sections~\ref{sec:real} and~\ref{sec:lower} are analytic.
 
+\section*{Formalization}
+
+The companion Lean~4 archive proves all seven numbered results.
+In the \texttt{Match} namespace, \texttt{Lift.theorem\_real} and
+\texttt{Board.theorem\_grid} give the two prefix bounds.
+The four lemmas in \texttt{Board} are \texttt{lemma\_marker},
+\texttt{lemma\_osc}, \texttt{lemma\_skip} and \texttt{lemma\_vote}.
+For the global hit count, \texttt{Board.compared} tests each routed
+hit against its window's first observation. It requires a regular
+window, a hit on the plateau and energy below $2^{-40}/a$ from the
+hit to that observation. A hit skipped by the greedy schedule in
+Section~\ref{sec:time} may pass this test. Both proofs count all hits
+of the same online rule.
+
+For \texttt{Adversary.proposition\_lower}, the proof uses a different
+family of inputs. It puts the padding first and uses one common
+offset per round. The Lean proofs concern matching costs and make
+no polynomial-time claim. The finite checks in \texttt{verify.py}
+are independent of these proofs.
+
+\clearpage
 \section*{Author contributions and use of AI}
 
-Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, verification scripting, and manuscript drafting.
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript and the Lean 4 formalization scope, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, Lean 4 formalization, verification scripting, and manuscript drafting.
 
 \begin{thebibliography}{9}
 \small

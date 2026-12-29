@@ -3,7 +3,7 @@
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-29",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "creators": [
     {
       "name": "Peng, Qian",
@@ -14,7 +14,7 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "For n labeled servers at arbitrary known real coordinates, we give a deterministic online metric matching algorithm with competitive ratio O(√(log(2n)) (1 + log log(4n))) = (log n)^(1/2+o(1)) on every prefix against adaptive arrivals. Assignments are immediate and irrevocable, with zero advice and zero additive term. The bound matches the exponent 1/2 in the lower bound of Peserico and Scquizzato. Removing the remaining factor 1 + log log(4n) to obtain O(√(log n)) remains open. The algorithm uses exact real arithmetic and exponential-time enumeration of prefix fits. We make no polynomial-time claim.\n\nWe average fitted unused counts over prices and let gaps between free servers share a rounding threshold. A later assignment that covers a window and meets its length threshold lets us compare near-ties recorded at different times. Disjoint time intervals at each cut control the cost of changes in the fit. We transfer the grid bound to arbitrary real coordinates by replaying the rule on bounded grids and pairing unused real and virtual servers.",
+  "description": "For n labeled servers at arbitrary known real coordinates, we give a deterministic online metric matching algorithm with competitive ratio O(√(log(2n)) (1 + log log(4n))) = (log n)^(1/2+o(1)) on every prefix against adaptive arrivals. Assignments are immediate and irrevocable, with zero advice and zero additive term. The bound matches the exponent 1/2 in the lower bound of Peserico and Scquizzato. Removing the remaining factor 1 + log log(4n) to obtain O(√(log n)) remains open. The algorithm uses exact real arithmetic and exponential-time enumeration of prefix fits. We make no polynomial-time claim.\n\nWe average fitted unused counts over prices and let gaps between free servers share a rounding threshold. A later assignment that covers a window and meets its length threshold lets us compare near-ties recorded at different times. Disjoint time intervals at each cut control the cost of changes in the fit. We transfer the grid bound to arbitrary real coordinates by replaying the rule on bounded grids and pairing unused real and virtual servers.\n\nThe Lean 4 archive proves all seven numbered results, using a direct first-observation test for the hit count and a different family of inputs for the lower bound.",
   "license": "cc-by-4.0",
   "contributors": [
     {
@@ -36,6 +36,11 @@
       "relation": "isSupplementedBy",
       "scheme": "url",
       "resource_type": "software"
+    },
+    {
+      "identifier": "10.5281/zenodo.25753034",
+      "relation": "isVersionOf",
+      "scheme": "doi"
     }
   ]
 }
