@@ -3,7 +3,7 @@
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-29",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "creators": [
     {
       "name": "Peng, Qian",
@@ -14,5 +14,29 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "We give a deterministic O((log n)^(2/3))-competitive algorithm for online metric matching on the real line. The n servers have arbitrary known locations. Each request is matched immediately and irrevocably to an unused server. The bound holds for every prefix, even against an adaptive adversary, with no additive term or dependence on coordinate spread. We represent the signed crossing count at each cut by a column of bits. Two prices for imbalance define reference bits whose integrated total variation we bound in terms of the offline optimum. Cycling through m ordered price pairs as gaps between free servers grow gives a ratio of O(m² + (1 + log n)/m). The key geometric estimate controls repeated crossings within a single scale by counting the quarter of each edge nearest its server. We give explicit instances on which using the fixed pair (1/4, 1/2) at every scale incurs a logarithmic ratio."
+  "description": "We give a deterministic O((log n)^(2/3))-competitive algorithm for online metric matching on the real line. The n servers have arbitrary known locations. Each request is matched immediately and irrevocably to an unused server. The bound holds for every prefix, even against an adaptive adversary, with no additive term or dependence on coordinate spread. We represent the signed crossing count at each cut by a column of bits. Two prices for imbalance define reference bits whose integrated total variation we bound in terms of the offline optimum. Cycling through m ordered price pairs as gaps between free servers grow gives a ratio of O(m² + (1 + log n)/m). The key geometric estimate controls repeated crossings within a single scale by counting the quarter of each edge nearest its server. We give explicit instances on which using the fixed pair (1/4, 1/2) at every scale incurs a logarithmic ratio.\n\nThe supplement Match-lean4-e2e-v101.tar.gz contains Lean 4 proofs of all five numbered results for the exact-real policy, including agreement of decisions on common request prefixes.",
+  "license": "cc-by-4.0",
+  "contributors": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485",
+      "type": "ContactPerson"
+    }
+  ],
+  "keywords": [
+    "online metric matching",
+    "competitive analysis",
+    "deterministic online algorithms",
+    "line metric",
+    "online bipartite matching",
+    "Lean 4"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/zxcipo753/deterministic-sublogarithmic-online-metric-matching-line",
+      "relation": "isSupplementedBy",
+      "scheme": "url",
+      "resource_type": "software"
+    }
+  ]
 }

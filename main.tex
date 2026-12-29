@@ -1,9 +1,7 @@
 \documentclass[11pt,letterpaper]{article}
 \usepackage[margin=1in,footskip=30pt]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
-\usepackage{xcolor}
-\definecolor{inklink}{HTML}{203449}
-\usepackage[colorlinks=true,allcolors=inklink,bookmarksnumbered]{hyperref}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
 \hypersetup{
   pdftitle={Deterministic O((log n)\string^(2/3))-Competitive Online Metric Matching on the Real Line},
   pdfauthor={Qian Peng and Peiwei Wu},
@@ -464,15 +462,14 @@ long deletion lies outside $B^j$.
 
 \subsection{How many scales matter?}
 
-If $A=0$ there is nothing to prove. Otherwise classify interior steps
-by their gap $d$ as follows.
+Classify interior steps by their gap $d$ as follows.
 \[
 \begin{array}{c|ccc}
   &\text{small}&\text{middle}&\text{large}\\ \hline
   \text{gap width}&d\le A/(2n)& A/(2n)<d\le 2A & 2A<d
 \end{array}
 \]
-The value $A$ is used only to partition an execution after it ends.
+If $A=0$ there are no crossings. We use $A$ only after the execution ends.
 Small steps cost at most $A/2$ in total, since each costs at most
 $A/(2n)$.
 
@@ -753,36 +750,32 @@ sum to one, giving
 \end{align*}
 \end{proof}
 
-Dividing the two costs gives a ratio asymptotic to $h=\log_2 n$.
-Conversely, \eqref{eq:bound} with $m=1$ gives an $O(\log n)$ upper
-bound for this rule on every input. The example concerns only the
-stated fixed pair. A rule that sends each gap request to its right
-neighbor is optimal on the entire family.
+The ratio is asymptotic to $h=\log_2 n$, matching the order of
+\eqref{eq:bound} for $m=1$. This example concerns the fixed pair alone.
+Sending each gap request to its right neighbor is optimal on this family.
 
 \section*{Scope of the finite checks}
 
-The program \texttt{verify.py} runs the prefix dynamic program with
-exact rational arithmetic. It then audits the completed trace on the
-refined grid, recomputing minimizers by the suffix method of
-Section~\ref{sec:fixed} and comparing both tests at every interior step.
-It enumerates all feasible profiles on selected small inputs. A separate
-dynamic program minimizes the slack in~\eqref{eq:potential} over all
-feasible profiles at each tested step and price pair.
+On rational inputs, \texttt{verify.py} compares both prefix tests with the
+suffix calculation on the full grid. It checks the minimum slack
+in~\eqref{eq:potential}, visits, variation, runs, marked lengths
+and~\eqref{eq:bound}. The default tests cover the four-point grid through
+$n=4$ and the decisions and costs in Proposition~\ref{prop:fixed} through $n=64$.
 
-The checks include the first-visit and variation bounds, the run count,
-the marked lengths, \eqref{eq:bound}, and all prescribed decisions
-and costs in Proposition~\ref{prop:fixed} through $n=64$. The default
-suite includes all server multisets and ordered request lists on a
-four-point grid through $n=4$. These are finite tests. The uniform
-bound for real inputs, the prefix extension and the construction at
-arbitrary height follow from the proofs above.
+\section*{Formalization}
+
+Lean~4 proves all five numbered results using exact real arithmetic and
+comparisons. For fixed servers, equal request prefixes yield identical
+label sequences. Executable code, including \texttt{verify.py}, and
+bit complexity lie outside the formalization.
 
 \section*{Author contributions and use of AI}
 
-Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript and the Lean 4 formalization scope, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, Lean 4 formalization, verification scripting, and manuscript drafting.
 
 \begin{thebibliography}{9}
 \small
+\setlength{\itemsep}{3pt}
 
 \bibitem{AFT}
 Antonios Antoniadis, Carsten Fischer and Andreas T\"onnis.
@@ -797,9 +790,9 @@ B.~Kalyanasundaram and K.~Pruhs.
 
 \bibitem{PW}
 Qian Peng and Peiwei Wu.
-The tight randomized competitive ratio for online metric matching on
-the real line. Preprint, Zenodo, December~29, 2026.
-\doi{10.5281/zenodo.25750843}{doi:10.5281/zenodo.25750843}.
+\doi{10.5281/zenodo.25753409}{Polynomial-time tight $\Theta(\sqrt{\log n})$-competitive
+randomized online metric matching on the real line}.
+Zenodo, December~29, 2026.
 
 \bibitem{PS}
 Enoch Peserico and Michele Scquizzato.

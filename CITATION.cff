@@ -2,8 +2,12 @@ cff-version: 1.2.0
 message: "Please cite the accompanying preprint using the preferred citation."
 type: software
 title: "Deterministic O((log n)^(2/3))-Competitive Online Metric Matching on the Real Line"
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-29"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25753034"
+    description: "Zenodo concept DOI for all versions of the preprint"
 repository-code: "https://github.com/zxcipo753/deterministic-sublogarithmic-online-metric-matching-line"
 authors:
   - family-names: Peng
@@ -25,6 +29,6 @@ preferred-citation:
       given-names: Peiwei
       orcid: "https://orcid.org/0009-0008-3096-1669"
   year: 2026
-  version: "1.0.0"
+  version: "1.0.1"
   date-released: "2026-12-29"
   url: "https://github.com/zxcipo753/deterministic-sublogarithmic-online-metric-matching-line"
